@@ -1,6 +1,7 @@
-
 pub trait RandomSource {
     fn next_u64(&mut self) -> u64;
+    fn fork(&mut self) -> Box<dyn RandomSource>;
+    fn fork_positional(&mut self) -> super::positional::PositionalRandomFactory;
 
     fn next_u32(&mut self) -> u32 {
         (self.next_u64() >> 32) as u32
@@ -8,6 +9,10 @@ pub trait RandomSource {
 
     fn next_i32(&mut self) -> i32 {
         self.next_u32() as i32
+    }
+
+    fn next_bool(&mut self) -> bool {
+        self.next_u32() & 0x8000_0000 != 0
     }
 
     fn next_i32_bound(&mut self, bound: u32) -> u32 {
@@ -48,6 +53,14 @@ impl LegacyRandomSource {
         }
     }
 
+    pub fn fork(&mut self) -> Self {
+        Self::new(self.next_u64() as i64)
+    }
+
+    pub fn fork_positional(&mut self) -> super::positional::LegacyPositionalRandomFactory {
+        super::positional::LegacyPositionalRandomFactory::new(self.next_u64() as i64)
+    }
+
     fn next_bits(&mut self, bits: u32) -> u32 {
         self.seed = self
             .seed
@@ -67,6 +80,16 @@ impl LegacyRandomSource {
 }
 
 impl RandomSource for LegacyRandomSource {
+    fn fork(&mut self) -> Box<dyn RandomSource> {
+        Box::new(LegacyRandomSource::new(self.next_u64() as i64))
+    }
+
+    fn fork_positional(&mut self) -> super::positional::PositionalRandomFactory {
+        super::positional::PositionalRandomFactory::Legacy(LegacyRandomSource::fork_positional(
+            self,
+        ))
+    }
+
     fn next_u64(&mut self) -> u64 {
         let high = (self.next_bits(32) as u64) << 32;
         let low = self.next_bits(32) as i32 as i64 as u64;
@@ -108,11 +131,7 @@ mod tests {
     fn legacy_next_f64_matches_java_random() {
         let mut random = LegacyRandomSource::new(0);
 
-        let expected: [f64; 3] = [
-            0.730967787376657,
-            0.24053641567148587,
-            0.6374174253501083,
-        ];
+        let expected: [f64; 3] = [0.730967787376657, 0.24053641567148587, 0.6374174253501083];
 
         expected.into_iter().for_each(|expected| {
             assert_eq!(random.next_f64().to_bits(), expected.to_bits());

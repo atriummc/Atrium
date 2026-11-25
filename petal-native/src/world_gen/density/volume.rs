@@ -28,8 +28,14 @@ impl DensityVolume {
     }
 
     #[inline]
+    pub fn try_len(&self) -> Option<usize> {
+        self.size_x
+            .checked_mul(self.size_y)?
+            .checked_mul(self.size_z)
+    }
+
     pub fn len(&self) -> usize {
-        self.size_x * self.size_y * self.size_z
+        self.try_len().unwrap_or(0)
     }
 
     #[inline]
@@ -44,16 +50,19 @@ impl DensityVolume {
 
     #[inline]
     pub fn block_x(&self, x: usize) -> i32 {
-        self.min_x + x as i32
+        self.min_x
+            .saturating_add(i32::try_from(x).unwrap_or(i32::MAX))
     }
 
     #[inline]
     pub fn block_y(&self, y: usize) -> i32 {
-        self.min_y + y as i32
+        self.min_y
+            .saturating_add(i32::try_from(y).unwrap_or(i32::MAX))
     }
 
     #[inline]
     pub fn block_z(&self, z: usize) -> i32 {
-        self.min_z + z as i32
+        self.min_z
+            .saturating_add(i32::try_from(z).unwrap_or(i32::MAX))
     }
 }

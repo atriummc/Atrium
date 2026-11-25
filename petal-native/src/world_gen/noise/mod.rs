@@ -2,8 +2,8 @@ pub mod gradient;
 pub mod normal;
 pub mod perlin;
 pub mod simplex;
-pub mod stack;
 pub mod smeared;
+pub mod stack;
 
 pub use gradient::*;
 pub use normal::*;

@@ -32,7 +32,6 @@ pub struct NormalNoise {
     base_amplitude: f64,
     octave_count: usize,
     normalization: Normalization,
-    modifiers: Vec<f64>,
     octaves: Vec<OctaveInfo>,
     normalization_factor: f64,
     range: [f32; 2],
@@ -189,7 +188,11 @@ impl NormalNoiseBuilder {
 
         let target_amplitude: f64 = octaves.iter().map(|octave| octave.amplitude.abs()).sum();
 
-        let mut normalization_factor = compute_normalization_factor(target_amplitude, &octaves);
+        let mut normalization_factor = if self.normalization == Normalization::Disabled {
+            1.0
+        } else {
+            compute_normalization_factor(target_amplitude, &octaves)
+        };
 
         let mut normalized_amplitude = target_amplitude;
 
@@ -211,7 +214,6 @@ impl NormalNoiseBuilder {
             base_amplitude: self.base_amplitude,
             octave_count: self.octave_count,
             normalization: self.normalization,
-            modifiers: self.modifiers.clone(),
             octaves,
             normalization_factor,
             range: [-bound, bound],
@@ -310,4 +312,32 @@ fn compute_legacy_normalization_factor(
     let expected_deviation = 0.1 * (1.0 + 1.0 / (octave_span as f64 + 1.0));
 
     base_amplitude * 0.5 * TARGET_DEVIATION / expected_deviation
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn disabled_normalization_keeps_unit_amplitude_factor() {
+        let mut builder = NormalNoise::builder();
+        let noise = builder
+            .set_normalization(Normalization::Disabled)
+            .set_octave_count(3)
+            .build()
+            .unwrap();
+        assert_eq!(noise.normalization_factor(), 1.0);
+        assert_eq!(noise.octaves().len(), 3);
+    }
+
+    #[test]
+    fn zero_amplitude_modifiers_remove_octaves() {
+        let mut builder = NormalNoise::builder();
+        builder.set_octave_count(3);
+        builder.set_amplitude_modifier(0, 0.0).unwrap();
+        builder.set_amplitude_modifier(1, 0.0).unwrap();
+        let noise = builder.build().unwrap();
+        assert_eq!(noise.octaves().len(), 1);
+        assert_eq!(noise.octaves()[0].index, 2);
+    }
 }

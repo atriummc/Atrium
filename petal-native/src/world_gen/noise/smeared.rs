@@ -1,5 +1,5 @@
 use crate::world_gen::density::DensityVolume;
-use crate::world_gen::noise::{wrap, PerlinNoise, GradientTable, GRADIENTS};
+use crate::world_gen::noise::{GRADIENTS, GradientTable, PerlinNoise, wrap};
 use crate::world_gen::random::RandomSource;
 
 #[derive(Clone, Debug)]
@@ -62,8 +62,7 @@ impl SmearedPerlinNoise {
             relative_y
         };
 
-        (fudge_limit / self.fudge_y_scale + 1.0e-7_f32 as f64).floor()
-            * self.fudge_y_scale
+        (fudge_limit / self.fudge_y_scale + 1.0e-7_f32 as f64).floor() * self.fudge_y_scale
     }
 
     pub fn add_to_volume(
@@ -75,7 +74,7 @@ impl SmearedPerlinNoise {
         amplitude: f32,
     ) {
         use super::gradient::wrap;
-        use super::perlin::{lerp3, smoothstep, PERLIN_GRADIENTS};
+        use super::perlin::{PERLIN_GRADIENTS, lerp3, smoothstep};
 
         let table = self.base.table();
         let offsets = table.offsets();
@@ -129,8 +128,7 @@ impl SmearedPerlinNoise {
                         ];
 
                         for i in 0..8 {
-                            let gradient_index =
-                                (table.permute(indices[i]) & 15) as usize;
+                            let gradient_index = (table.permute(indices[i]) & 15) as usize;
 
                             let gradient = PERLIN_GRADIENTS[gradient_index];
 
@@ -144,21 +142,14 @@ impl SmearedPerlinNoise {
                         last_floor_y = floor_y;
                     }
 
-                    let fudged_relative_y = (
-                        relative_y
-                            - self.compute_fudge_y(original_y, relative_y)
-                    ) as f32;
+                    let fudged_relative_y =
+                        (relative_y - self.compute_fudge_y(original_y, relative_y)) as f32;
 
                     let values = std::array::from_fn(|i| {
-                        cached_xz[i]
-                            + cached_y[i]
-                            * (fudged_relative_y - ((i >> 1) & 1) as f32)
+                        cached_xz[i] + cached_y[i] * (fudged_relative_y - ((i >> 1) & 1) as f32)
                     });
 
-                    let value = lerp3(
-                        [alpha_x, alpha_y, alpha_z],
-                        values,
-                    );
+                    let value = lerp3([alpha_x, alpha_y, alpha_z], values);
 
                     buffer[index] += amplitude * value;
                     index += 1;

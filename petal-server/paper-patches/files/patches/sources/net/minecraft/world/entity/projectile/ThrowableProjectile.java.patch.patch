@@ -1,0 +1,14 @@
+--- a/patches/sources/net/minecraft/world/entity/projectile/ThrowableProjectile.java.patch
++++ /dev/null
+@@ -1,11 +_,0 @@
+---- a/net/minecraft/world/entity/projectile/ThrowableProjectile.java
+-+++ b/net/minecraft/world/entity/projectile/ThrowableProjectile.java
+-@@ -58,7 +_,7 @@
+-         this.applyEffectsFromBlocks();
+-         super.tick();
+-         if (result.getType() != HitResult.Type.MISS && this.isAlive()) {
+--            this.hitTargetOrDeflectSelf(result);
+-+            this.preHitTargetOrDeflectSelf(result); // CraftBukkit - projectile hit event
+-         }
+-     }
+- 

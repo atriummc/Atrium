@@ -1,4 +1,13 @@
+pub mod aquifer;
+pub mod biome;
+pub mod carver;
+pub mod chunk;
 pub mod density;
 pub mod generator;
+pub mod material;
 pub mod noise;
 pub mod random;
+pub mod router;
+pub mod settings;
+pub mod surface;
+pub mod terrain;

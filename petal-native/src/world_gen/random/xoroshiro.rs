@@ -25,6 +25,18 @@ impl XoroshiroRandomSource {
         Self { low, high }
     }
 
+    pub fn fork(&mut self) -> Self {
+        let low = self.next_long();
+        let high = self.next_long();
+        Self::from_state(low, high)
+    }
+
+    pub fn fork_positional(&mut self) -> super::positional::XoroshiroPositionalRandomFactory {
+        let low = self.next_long();
+        let high = self.next_long();
+        super::positional::XoroshiroPositionalRandomFactory::new(low, high)
+    }
+
     fn next_long(&mut self) -> u64 {
         let s0 = self.low;
         let mut s1 = self.high;
@@ -41,6 +53,16 @@ impl XoroshiroRandomSource {
 }
 
 impl RandomSource for XoroshiroRandomSource {
+    fn fork(&mut self) -> Box<dyn RandomSource> {
+        Box::new(XoroshiroRandomSource::fork(self))
+    }
+
+    fn fork_positional(&mut self) -> super::positional::PositionalRandomFactory {
+        super::positional::PositionalRandomFactory::Xoroshiro(
+            XoroshiroRandomSource::fork_positional(self),
+        )
+    }
+
     fn next_u64(&mut self) -> u64 {
         self.next_long()
     }
