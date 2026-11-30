@@ -15,39 +15,39 @@ paperweight {
 
         patchFile {
             path = "paper-server/build.gradle.kts"
-            outputFile = file("petal-server/build.gradle.kts")
-            patchFile = file("petal-server/build.gradle.kts.patch")
+            outputFile = file("atrium-server/build.gradle.kts")
+            patchFile = file("atrium-server/build.gradle.kts.patch")
         }
         patchFile {
             path = "paper-api/build.gradle.kts"
-            outputFile = file("petal-api/build.gradle.kts")
-            patchFile = file("petal-api/build.gradle.kts.patch")
+            outputFile = file("atrium-api/build.gradle.kts")
+            patchFile = file("atrium-api/build.gradle.kts.patch")
         }
         patchFile {
             path = "paper-checkstyle/build.gradle.kts"
-            outputFile = file("petal-checkstyle/build.gradle.kts")
-            patchFile = file("petal-checkstyle/build.gradle.kts.patch")
+            outputFile = file("atrium-checkstyle/build.gradle.kts")
+            patchFile = file("atrium-checkstyle/build.gradle.kts.patch")
         }
         patchDir("paperApi") {
             upstreamPath = "paper-api"
             excludes = setOf("build.gradle.kts")
-            patchesDir = file("petal-api/paper-patches")
+            patchesDir = file("atrium-api/paper-patches")
             outputDir = file("paper-api")
         }
         patchDir("paperServer") {
             upstreamPath = "paper-server"
-            patchesDir = file("petal-server/paper-patches")
+            patchesDir = file("atrium-server/paper-patches")
             outputDir = file("paper-server")
         }
         patchDir("paperCheckstyle") {
             upstreamPath = "paper-checkstyle"
             excludes = setOf("build.gradle.kts")
-            patchesDir = file("petal-checkstyle/paper-patches")
+            patchesDir = file("atrium-checkstyle/paper-patches")
             outputDir = file("paper-checkstyle")
         }
         patchDir("paperCheckstyleConfig") {
             upstreamPath = ".checkstyle"
-            patchesDir = file("petal-checkstyle/config-patches")
+            patchesDir = file("atrium-checkstyle/config-patches")
             outputDir = file(".checkstyle")
         }
     }
@@ -57,7 +57,9 @@ subprojects {
     apply {
         plugin("java-library")
         plugin("maven-publish")
-        plugin("io.papermc.paperweight.paper-checkstyle")
+        if (project.name != "atrium-common") {
+            plugin("io.papermc.paperweight.paper-checkstyle")
+        }
     }
 
     extensions.configure<JavaPluginExtension> {
@@ -67,7 +69,9 @@ subprojects {
     }
 
     dependencies {
-        "checkstyle"(project(":petal-checkstyle"))
+        if (project.name != "atrium-common") {
+            "checkstyle"(project(":atrium-checkstyle"))
+        }
     }
 
     tasks.withType<JavaCompile> {
@@ -75,6 +79,9 @@ subprojects {
         options.release = 25
         options.isFork = true
         options.compilerArgs.addAll(listOf("-Xlint:-deprecation", "-Xlint:-removal"))
+        if (project.name == "atrium-common") {
+            options.release = 21
+        }
     }
     tasks.withType<Javadoc> {
         options.encoding = Charsets.UTF_8.name()
@@ -91,6 +98,7 @@ subprojects {
     }
 
     repositories {
+        mavenLocal()
         mavenCentral()
         maven(paperMavenPublicUrl)
     }
@@ -103,7 +111,7 @@ tasks.register("printMinecraftVersion") {
     }
 }
 
-tasks.register("printpetalVersion") {
+tasks.register("printAtriumVersion") {
     doLast {
         println(project.version)
     }

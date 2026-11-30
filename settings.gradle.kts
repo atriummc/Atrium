@@ -1,6 +1,10 @@
 import java.util.Locale
 
 pluginManagement {
+    val localFassionFruit = file("../fruit/gradle-plugin")
+    if (localFassionFruit.isDirectory) {
+        includeBuild(localFassionFruit)
+    }
     repositories {
         gradlePluginPortal()
         maven("https://repo.papermc.io/repository/maven-public/")
@@ -15,24 +19,24 @@ if (!file(".git").exists()) {
     val errorText = """
         
         =====================[ ERROR ]=====================
-         The Petal project directory is not a properly cloned Git repository.
+         The AtriumMC project directory is not a properly cloned Git repository.
          
-         In order to build Petal from source you must clone
-         the Petal repository using Git, not download a code
+         In order to build AtriumMC from source you must clone
+         the AtriumMC repository using Git, not download a code
          zip from GitHub.
          
-         Built Petal jars are available for download at
+         Built AtriumMC jars are available for download at
          https://github.com/fassionfruit/petalmc
          
-         See https://github.com/petalMC/petal/blob/HEAD/CONTRIBUTING.md
-         for further information on building and modifying Petal.
+         See https://github.com/atriummc/Atrium/blob/HEAD/CONTRIBUTING.md
+         for further information on building and modifying AtriumMC.
         ===================================================
     """.trimIndent()
     error(errorText)
 }
 
-rootProject.name = "petal"
-for (name in listOf("petal-api", "petal-server", "petal-checkstyle")) {
+rootProject.name = "atrium"
+for (name in listOf("atrium-common", "atrium-api", "atrium-server", "atrium-checkstyle")) {
     val projName = name.lowercase(Locale.ENGLISH)
     include(projName)
     findProject(":$projName")!!.projectDir = file(name)
@@ -58,12 +62,12 @@ fun optionalInclude(name: String, op: (ProjectDescriptor.() -> Unit)? = null) {
 
 gradle.lifecycle.beforeProject {
     val mcVersion = providers.gradleProperty("mcVersion").get().trim()
-    val petalChannel = providers.gradleProperty("channel").get().trim()
-    val petalBuildNumber = providers.environmentVariable("BUILD_NUMBER").orNull?.trim()?.toInt()
-    val versionString = if (petalBuildNumber == null) {
+    val atriumChannel = providers.gradleProperty("channel").get().trim()
+    val atriumBuildNumber = providers.environmentVariable("BUILD_NUMBER").orNull?.trim()?.toInt()
+    val versionString = if (atriumBuildNumber == null) {
         "$mcVersion.local-SNAPSHOT"
     } else {
-        "$mcVersion.build.$petalBuildNumber-${petalChannel.lowercase()}"
+        "$mcVersion.build.$atriumBuildNumber-${atriumChannel.lowercase()}"
     }
     version = versionString
 }

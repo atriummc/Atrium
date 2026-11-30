@@ -1,0 +1,34 @@
+package io.github.fassionfruit.atrium.common.bukkit;
+
+import java.util.*;
+
+public final class PluginManager {
+    private final Map<String, Plugin> plugins = new LinkedHashMap<>();
+
+    public synchronized void enable(Plugin plugin) {
+        Objects.requireNonNull(plugin, "plugin");
+        PluginDescription descriptor = plugin.description();
+        if (plugins.containsKey(descriptor.name())) throw new IllegalArgumentException("Duplicate plugin: " + descriptor.name());
+        for (String dependency : descriptor.depend()) if (!isEnabled(dependency)) throw new IllegalStateException("Missing dependency: " + dependency);
+        plugins.put(descriptor.name(), plugin); states.put(descriptor.name(), State.ENABLING);
+        try { plugin.onEnable(); states.put(descriptor.name(), State.ENABLED); }
+        catch (RuntimeException failure) { plugins.remove(descriptor.name()); states.remove(descriptor.name()); throw failure; }
+    }
+
+    public synchronized void disable(String name) {
+        var plugin = plugins.remove(name);
+        if (plugin == null) return;
+        states.put(name, State.DISABLING);
+        try { plugin.onDisable(); } finally { states.put(name, State.DISABLED); }
+    }
+
+    public synchronized Optional<Plugin> plugin(String name) { return Optional.ofNullable(plugins.get(name)); }
+    public synchronized Collection<Plugin> plugins() { return List.copyOf(plugins.values()); }
+
+    public synchronized boolean isEnabled(String name) { return states.get(name) == State.ENABLED; }
+    public synchronized Optional<State> state(String name) { return Optional.ofNullable(states.get(name)); }
+    public synchronized void disableAll() { for (String name : new ArrayList<>(plugins.keySet()).reversed()) disable(name); }
+
+    private final Map<String, State> states = new LinkedHashMap<>();
+    public enum State { ENABLING, ENABLED, DISABLING, DISABLED }
+}
