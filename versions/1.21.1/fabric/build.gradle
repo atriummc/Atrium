@@ -1,0 +1,57 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings "net.fabricmc:yarn:${yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // The common module is built by the main Atrium build. Keep this edition
+    // independently runnable while accepting both the local snapshot name and
+    // a future released common artifact.
+    implementation fileTree(dir: '../../.phase0-sources/Atrium/atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
+}
+
+base { archivesName = archives_base_name }
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+java {
+    // Minecraft 1.21.1 is supported on Java 21. Java 25 is also supported by
+    // this project when the launcher is run with JDK 25; bytecode remains 21.
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+fabricApi {
+    configureDataGeneration()
+}
+
+tasks.named('runServer') {
+    jvmArgs '-Datrium.edition=fabric', '-Datrium.minecraft.version=' + project.minecraft_version
+}
+
+jar {
+    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

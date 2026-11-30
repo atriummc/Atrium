@@ -1,0 +1,77 @@
+plugins {
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    def commonJar = files('../../.phase0-sources/Atrium/atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+    implementation commonJar
+}
+
+neoForge {
+    version = neoforge_version
+    validateAccessTransformers = true
+
+    runs {
+        server {
+            server()
+            programArgument '--nogui'
+            gameDirectory = project.file('run/server')
+        }
+    }
+
+    mods {
+        atrium_neoforge {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+tasks.withType(JavaExec).configureEach {
+    classpath += files('../../.phase0-sources/Atrium/atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+}
+
+// ModDevGradle 2.0.x uses the main source-set output for 1.21.1 dev runs.
+// Unpack the loader-neutral common classes into that output so the dev server
+// and the production jar use the same runtime contract.
+tasks.named('classes') {
+    doLast {
+        copy {
+            from zipTree('../../.phase0-sources/Atrium/atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+            into layout.buildDirectory.dir('classes/java/main')
+        }
+    }
+}
+
+base {
+    archivesName = 'atrium-neoforge'
+}
+
+tasks.named('jar') {
+    from { zipTree('../../.phase0-sources/Atrium/atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar') }
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+}

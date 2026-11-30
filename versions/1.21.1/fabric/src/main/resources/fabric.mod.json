@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "atrium-fabric",
+  "version": "${version}",
+  "name": "AtriumMC Fabric",
+  "description": "AtriumMC independent Fabric server bootstrap",
+  "authors": ["AtriumMC contributors"],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "server": ["io.github.fassionfruit.atrium.fabric.AtriumFabricServer"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "1.21.1",
+    "fabric-api": "*"
+  }
+}
