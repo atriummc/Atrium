@@ -58,6 +58,12 @@ tasks.named('jar') {
     from { zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar') }
 }
 
+tasks.register('copyArtifactToWorkspaceTarget', Copy) {
+    dependsOn tasks.named('jar')
+    from tasks.named('jar')
+    into file("../../../target/${project.minecraft_version}/neoforge")
+}
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version as int)
     withSourcesJar()
@@ -74,4 +80,8 @@ publishing {
             from components.java
         }
     }
+}
+
+tasks.named('build') {
+    finalizedBy tasks.named('copyArtifactToWorkspaceTarget')
 }
