@@ -22,7 +22,7 @@ dependencies {
     implementation fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
 }
 
-base { archivesName = archives_base_name }
+base { archivesName = "atrium-${project.minecraft_version}-fabric" }
 
 processResources {
     inputs.property 'version', project.version

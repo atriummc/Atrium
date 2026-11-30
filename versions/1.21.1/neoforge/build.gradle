@@ -51,7 +51,7 @@ tasks.named('classes') {
 }
 
 base {
-    archivesName = 'atrium-neoforge'
+    archivesName = "atrium-${project.minecraft_version}-neoforge"
 }
 
 tasks.named('jar') {
