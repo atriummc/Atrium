@@ -56,6 +56,7 @@ base {
 
 tasks.named('jar') {
     from { zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar') }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 tasks.register('copyArtifactToWorkspaceTarget', Copy) {
