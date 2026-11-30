@@ -19,7 +19,7 @@ dependencies {
     // The common module is built by the main Atrium build. Keep this edition
     // independently runnable while accepting both the local snapshot name and
     // a future released common artifact.
-    implementation fileTree(dir: '../../.phase0-sources/Atrium/atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
+    implementation fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
 }
 
 base { archivesName = archives_base_name }
