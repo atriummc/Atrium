@@ -1,0 +1,1 @@
+NativeLibrary(name = "AtriumNative", path = "atrium_native", package = "io.github.fassionfruit.atrium.bindings")

@@ -53,5 +53,11 @@ bin/
 /paper-checkstyle
 /.checkstyle
 /petal-checkstyle/build.gradle.kts
+/atrium-api/build.gradle.kts
+/atrium-checkstyle/build.gradle.kts
+/atrium-server/build.gradle.kts
+/atrium-server/src/minecraft
+/atrium-server/build.gradle.kts.patch.rej
+/.gradle-phase1
 *.jar
 test-plugin.settings.gradle.kts
