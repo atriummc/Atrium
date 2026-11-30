@@ -14,4 +14,30 @@ $env:JAVA_HOME = "<path-to-jdk-25>"
 
 `atrium-checkstyle` is the renamed internal checkstyle module. Legacy native `petal_*` ABI symbols and the legacy brand identifier are retained so existing integrations continue to work.
 
+## Versioned editions
+
+Builds are kept independent under `versions/<minecraft-version>/<loader>`.
+
+```powershell
+# 1.21.1 Fabric (JDK 21)
+$env:JAVA_HOME = "D:\\path\\to\\jdk-21"
+& .\\versions\\1.21.1\\fabric\\gradlew.bat -p versions/1.21.1/fabric build --no-daemon
+
+# 1.21.1 NeoForge (JDK 25 toolchain)
+$env:JAVA_HOME = "D:\\path\\to\\jdk-25"
+& .\\versions\\1.21.1\\neoforge\\gradlew.bat -p versions/1.21.1/neoforge build --no-daemon
+
+# 26.3 Fabric (JDK 25)
+& .\\versions\\26.3\\fabric\\gradlew.bat -p versions/26.3/fabric build --no-daemon
+
+# 26.3 NeoForge (JDK 25)
+& .\\versions\\26.3\\neoforge\\gradlew.bat -p versions/26.3/neoforge build --no-daemon
+```
+
+Each successful build copies its distributable jar to:
+
+```text
+target/<minecraft-version>/<loader>/atrium-<minecraft-version>-<loader>-<project-version>.jar
+```
+
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.
