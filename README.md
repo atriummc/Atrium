@@ -40,4 +40,12 @@ Each successful build copies its distributable jar to:
 target/<minecraft-version>/<loader>/atrium-<minecraft-version>-<loader>-<project-version>.jar
 ```
 
+Build all supported editions in one command from the Atrium repository root:
+
+```powershell
+& .\scripts\build-all.ps1 `
+  -Jdk21 "D:\path\to\jdk-21" `
+  -Jdk25 "D:\path\to\jdk-25"
+```
+
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.
