@@ -1,0 +1,18 @@
+[package]
+name = "atrium-ffi"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+atrium-native = { path = "../atrium-native" }
+
+[build-dependencies]
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "unwind"

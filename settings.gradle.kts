@@ -1,10 +1,6 @@
 import java.util.Locale
 
 pluginManagement {
-    val localFassionFruit = file("../fruit/gradle-plugin")
-    if (localFassionFruit.isDirectory) {
-        includeBuild(localFassionFruit)
-    }
     repositories {
         gradlePluginPortal()
         maven("https://repo.papermc.io/repository/maven-public/")

@@ -1,6 +1,6 @@
 --- a/paper-api/build.gradle.kts
 +++ b/paper-api/build.gradle.kts
-@@ -103,7 +_,7 @@
+@@ -103,10 +_,24 @@
      testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
  
      // checkstyle
@@ -23,3 +23,6 @@
 +dependencies {
 +    api(project(":atrium-common"))
 +}
+ idea {
+     module {
+         generatedSourceDirs.add(generatedDir.toFile())
