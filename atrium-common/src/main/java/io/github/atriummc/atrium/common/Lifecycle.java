@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.common;
+package io.github.atriummc.atrium.common;
 
 public final class Lifecycle {
     private State state = State.NEW;

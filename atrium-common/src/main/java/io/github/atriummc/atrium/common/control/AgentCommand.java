@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.common.control;
+package io.github.atriummc.atrium.common.control;
 
 import java.util.Objects;
 

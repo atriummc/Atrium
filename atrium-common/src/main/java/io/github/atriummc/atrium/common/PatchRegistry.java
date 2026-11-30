@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.common;
+package io.github.atriummc.atrium.common;
 
 import java.util.*;
 

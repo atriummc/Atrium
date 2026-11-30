@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.common.bukkit;
+package io.github.atriummc.atrium.common.bukkit;
 
 public interface CancellableEvent extends AtriumEvent {
     boolean cancelled();

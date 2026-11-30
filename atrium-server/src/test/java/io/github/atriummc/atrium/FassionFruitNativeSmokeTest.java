@@ -1,6 +1,6 @@
-package io.github.fassionfruit.atrium;
+package io.github.atriummc.atrium;
 
-import io.github.fassionfruit.atrium.bindings.AtriumNative;
+import io.github.atriummc.atrium.bindings.AtriumNative;
 import java.lang.foreign.Arena;
 import java.lang.foreign.ValueLayout;
 import org.junit.jupiter.api.Test;

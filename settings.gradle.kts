@@ -22,7 +22,7 @@ if (!file(".git").exists()) {
          zip from GitHub.
          
          Built AtriumMC jars are available for download at
-         https://github.com/fassionfruit/petalmc
+         https://github.com/atriummc/Atrium
          
          See https://github.com/atriummc/Atrium/blob/HEAD/CONTRIBUTING.md
          for further information on building and modifying AtriumMC.
