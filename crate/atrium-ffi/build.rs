@@ -7,6 +7,9 @@ use std::{
 use syn::{FnArg, Item, Meta, ReturnType, Type};
 
 fn main() {
+    println!("cargo:rerun-if-changed=.fassionfruit-always-rerun");
+    println!("cargo:rerun-if-env-changed=FASSIONFRUIT_METADATA_DIR");
+
     let sources = [
         "src/ffi/density.rs",
         "src/ffi/worldgen.rs",
