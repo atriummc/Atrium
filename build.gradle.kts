@@ -116,3 +116,11 @@ tasks.register("printAtriumVersion") {
         println(project.version)
     }
 }
+
+// Compatibility alias for older Paperweight build instructions.
+// The current Paperweight task is :atrium-server:createBundlerJar.
+tasks.register("createMojmapBundlerJar") {
+    group = "build"
+    description = "Build the Mojang-mapped bundler jar (compatibility alias)"
+    dependsOn(":atrium-server:createBundlerJar")
+}

@@ -1,7 +1,7 @@
 package io.github.fassionfruit.atrium.fabric;
 
-import io.github.fassionfruit.atrium.common.AtriumPlatform;
-import io.github.fassionfruit.atrium.common.Lifecycle;
+import io.github.atriummc.atrium.common.AtriumPlatform;
+import io.github.atriummc.atrium.common.Lifecycle;
 import net.fabricmc.api.DedicatedServerModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;

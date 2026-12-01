@@ -10,8 +10,11 @@ repositories {
     mavenCentral()
 }
 
+def commonJar = fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
+
 dependencies {
-    def commonJar = files('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+    // Resolve the common module by artifact pattern so the 1.21.1 loader
+    // build does not depend on a stale 26.3 filename.
     implementation commonJar
 }
 
@@ -35,7 +38,7 @@ neoForge {
 }
 
 tasks.withType(JavaExec).configureEach {
-    classpath += files('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+    classpath += fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
 }
 
 // ModDevGradle 2.0.x uses the main source-set output for 1.21.1 dev runs.
@@ -44,7 +47,7 @@ tasks.withType(JavaExec).configureEach {
 tasks.named('classes') {
     doLast {
         copy {
-            from zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
+            from commonJar.collect { zipTree(it) }
             into layout.buildDirectory.dir('classes/java/main')
         }
     }
@@ -55,7 +58,7 @@ base {
 }
 
 tasks.named('jar') {
-    from { zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar') }
+    from { commonJar.collect { zipTree(it) } }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
