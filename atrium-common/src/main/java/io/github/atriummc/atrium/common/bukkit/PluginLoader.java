@@ -8,22 +8,76 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ServiceLoader;
+import java.io.InputStream;
+import java.util.Properties;
+import java.util.regex.Pattern;
 
 /** Loads Atrium-native plugins through the standard Java service mechanism. */
 public final class PluginLoader {
     private static final String SERVICE = "META-INF/services/" + "io.github.atriummc.atrium.common.bukkit.Plugin";
 
-    public List<Plugin> load(Path pluginsDirectory, ClassLoader parent) throws IOException {
+    private final List<URLClassLoader> classLoaders = new ArrayList<>();
+
+    public synchronized List<Plugin> load(Path pluginsDirectory, ClassLoader parent) throws IOException {
         Files.createDirectories(pluginsDirectory);
         List<Plugin> loaded = new ArrayList<>();
         try (var jars = Files.list(pluginsDirectory)) {
             for (Path jar : jars.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
-                try (URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent)) {
-                    if (loader.getResource(SERVICE) == null) continue;
-                    ServiceLoader.load(Plugin.class, loader).forEach(loaded::add);
+                URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent);
+                try {
+                    if (loader.getResource(SERVICE) == null) { loader.close(); continue; }
+                    PluginDescription descriptor = readDescription(loader);
+                    ServiceLoader.load(Plugin.class, loader).forEach(plugin ->
+                            loaded.add(descriptor == null ? plugin : new DescribedPlugin(plugin, descriptor)));
+                    classLoaders.add(loader);
+                } catch (RuntimeException | IOException failure) {
+                    loader.close();
+                    throw failure;
                 }
             }
         }
         return List.copyOf(loaded);
+    }
+
+    /** Releases plugin class loaders after PluginManager.disableAll(). */
+    public synchronized void close() throws IOException {
+        IOException failure = null;
+        for (URLClassLoader loader : classLoaders) {
+            try { loader.close(); } catch (IOException e) { if (failure == null) failure = e; }
+        }
+        classLoaders.clear();
+        if (failure != null) throw failure;
+    }
+
+    private static PluginDescription readDescription(URLClassLoader loader) throws IOException {
+        try (InputStream input = loader.getResourceAsStream("plugin.yml")) {
+            if (input == null) return null;
+            Properties values = new Properties();
+            // Minimal YAML subset: scalar fields and comma/list-style dependency values.
+            for (String line : new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                int colon = trimmed.indexOf(':');
+                if (colon > 0) values.setProperty(trimmed.substring(0, colon).trim(), trimmed.substring(colon + 1).trim());
+            }
+            String name = values.getProperty("name");
+            String version = values.getProperty("version", "0.0.0");
+            String main = values.getProperty("main");
+            if (name == null || main == null) throw new IllegalArgumentException("plugin.yml requires name and main");
+            return new PluginDescription(name, version, main, list(values.getProperty("depend")), list(values.getProperty("softdepend")));
+        }
+    }
+
+    private static List<String> list(String value) {
+        if (value == null || value.isBlank() || value.equals("[]")) return List.of();
+        String clean = value.replaceAll("^[\\[]|[\\]]$", "");
+        return Pattern.compile(",").splitAsStream(clean).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
+    private record DescribedPlugin(Plugin delegate, PluginDescription description) implements Plugin {
+        public String name() { return description.name(); }
+        public PluginDescription description() { return description; }
+        public void onEnable() { delegate.onEnable(); }
+        public void onDisable() { delegate.onDisable(); }
     }
 }

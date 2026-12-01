@@ -24,9 +24,7 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             lifecycle.start();
             try {
-                for (Plugin plugin : pluginLoader.load(Path.of("plugins"), getClass().getClassLoader())) {
-                    pluginManager.enable(plugin);
-                }
+                pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
             } catch (Exception failure) {
                 LOGGER.error("Failed to load Atrium plugins", failure);
             }
@@ -34,6 +32,11 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             pluginManager.disableAll();
+            try {
+                pluginLoader.close();
+            } catch (Exception failure) {
+                LOGGER.warn("Failed to close Atrium plugin class loaders", failure);
+            }
             if (lifecycle.state() == Lifecycle.State.STARTED) lifecycle.stop();
             LOGGER.info("AtriumMC Fabric server stopped");
         });

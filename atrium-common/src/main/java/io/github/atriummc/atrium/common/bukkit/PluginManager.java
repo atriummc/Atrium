@@ -15,6 +15,28 @@ public final class PluginManager {
         catch (RuntimeException failure) { plugins.remove(descriptor.name()); states.remove(descriptor.name()); throw failure; }
     }
 
+    /** Enables a batch in dependency order; soft dependencies influence order when present. */
+    public synchronized void enableAll(Collection<? extends Plugin> candidates) {
+        Map<String, Plugin> pending = new LinkedHashMap<>();
+        for (Plugin plugin : candidates) {
+            String name = plugin.description().name();
+            if (pending.put(name, plugin) != null) throw new IllegalArgumentException("Duplicate plugin: " + name);
+        }
+        while (!pending.isEmpty()) {
+            boolean progress = false;
+            for (Iterator<Map.Entry<String, Plugin>> it = pending.entrySet().iterator(); it.hasNext();) {
+                Plugin plugin = it.next().getValue();
+                PluginDescription d = plugin.description();
+                boolean requiredReady = d.depend().stream().allMatch(this::isEnabled);
+                boolean softReady = d.softDepend().stream().noneMatch(dep -> pending.containsKey(dep) && !isEnabled(dep));
+                if (requiredReady && softReady) {
+                    enable(plugin); it.remove(); progress = true;
+                }
+            }
+            if (!progress) throw new IllegalStateException("Unresolvable plugin dependencies: " + pending.keySet());
+        }
+    }
+
     public synchronized void disable(String name) {
         var plugin = plugins.remove(name);
         if (plugin == null) return;

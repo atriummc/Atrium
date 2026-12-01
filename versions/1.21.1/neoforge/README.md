@@ -11,3 +11,14 @@ $env:JAVA_HOME = "D:\path\to\jdk-25"
 ```
 
 The build copies the distributable jar to `target/1.21.1/neoforge/`.
+
+To install the official NeoForge server and run the built Atrium mod from the
+repository root:
+
+```powershell
+& .\scripts\run-neoforge-1211.ps1 -Install
+```
+
+This downloads NeoForge 21.1.268 and Minecraft server files into
+`target/1.21.1/neoforge-server`. The Atrium JAR is copied to that server's
+`mods` directory automatically. The EULA must be accepted on first run.

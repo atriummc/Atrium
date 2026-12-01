@@ -10,13 +10,11 @@ param(
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
-if (-not (Get-ChildItem (Join-Path $repoRoot 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue)) {
-    $rootWrapper = Join-Path $repoRoot 'gradlew.bat'
-    $env:JAVA_HOME = (Resolve-Path $Jdk25).Path
-    Write-Host 'Building shared Atrium common module first...'
-    & $rootWrapper :atrium-common:jar --no-daemon
-    if ($LASTEXITCODE -ne 0) { throw 'Build failed: atrium-common' }
-}
+$rootWrapper = Join-Path $repoRoot 'gradlew.bat'
+$env:JAVA_HOME = (Resolve-Path $Jdk25).Path
+Write-Host 'Building shared Atrium common module first...'
+& $rootWrapper :atrium-common:jar --no-daemon
+if ($LASTEXITCODE -ne 0) { throw 'Build failed: atrium-common' }
 
 function Invoke-EditionBuild([string] $Version, [string] $Loader, [string] $JavaHome) {
     $project = Join-Path $repoRoot "versions\$Version\$Loader"

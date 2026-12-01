@@ -33,9 +33,7 @@ public final class AtriumNeoForge {
     private void onServerStarted(ServerStartedEvent event) {
         lifecycle.start();
         try {
-            for (Plugin plugin : pluginLoader.load(Path.of("plugins"), getClass().getClassLoader())) {
-                pluginManager.enable(plugin);
-            }
+            pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
         } catch (Exception failure) {
             LOGGER.error("Failed to load Atrium plugins", failure);
         }
@@ -45,6 +43,11 @@ public final class AtriumNeoForge {
     private void onServerStopping(ServerStoppingEvent event) {
         if (lifecycle.state() == Lifecycle.State.STARTED) lifecycle.stop();
         pluginManager.disableAll();
+        try {
+            pluginLoader.close();
+        } catch (Exception failure) {
+            LOGGER.warn("Failed to close Atrium plugin class loaders", failure);
+        }
         LOGGER.info("AtriumMC NeoForge server stopping");
     }
 }

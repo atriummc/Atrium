@@ -36,5 +36,5 @@ foreach ($edition in $editionDefinitions) {
     $zip = Join-Path $OutputRoot "Atrium-$Version-$($edition.Loader).zip"
     if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force }
     Compress-Archive -Path "$package\*" -DestinationPath $zip
-    Write-Host "Packaged $edition.Loader: $zip"
+    Write-Host "Packaged $($edition.Loader): $zip"
 }

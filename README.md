@@ -48,4 +48,29 @@ Build all supported editions in one command from the Atrium repository root:
   -Jdk25 "D:\path\to\jdk-25"
 ```
 
+## Running 1.21.1 servers
+
+Fabric and NeoForge are separate Minecraft server loaders. Atrium's JAR is a
+loader mod and is not, by itself, a complete server runtime. The package ZIPs
+therefore do not contain Mojang/loader server files. This is required by the
+loader distributions and keeps their licenses and installation metadata intact.
+
+The scripts below download the official loader installer, install it under
+`target/1.21.1`, copy the built Atrium mod into `mods`, and start the server.
+The first run still requires accepting the Minecraft EULA.
+
+```powershell
+& .\scripts\run-fabric-1211.ps1 -Install
+& .\scripts\run-neoforge-1211.ps1 -Install
+```
+
+Use `-ForceInstall` to download and reinstall the loader. The default server
+directories are `target/1.21.1/fabric-server` and
+`target/1.21.1/neoforge-server`. Use `-ServerDir` and `-JavaHome` to override
+them. Internet access is required only for the initial loader installation.
+
+The loader installers and generated server runtimes are intentionally ignored
+from source control; only the Atrium mod artifacts and automation scripts are
+part of this repository.
+
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.
