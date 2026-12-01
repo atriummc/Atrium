@@ -1,0 +1,682 @@
+From b1446b25431be571ee84c5c54dcd7fcee40a2d6c Mon Sep 17 00:00:00 2001
+From: Habai1 <habai.kojl@gmail.com>
+Date: Tue, 1 Dec 2026 13:07:56 +0900
+Subject: [PATCH] feat: add 1.21.1 plugin lifecycle and build tooling
+
+---
+ .../atrium/common/bukkit/PluginLoader.java    |  29 +++
+ build.gradle.kts                              |   8 +
+ scripts/build-all.ps1                         |  25 +-
+ scripts/build-atrium-1211.ps1                 |  29 +++
+ scripts/run-atrium-1211.ps1                   |  25 ++
+ scripts/verify-editions.ps1                   |  22 ++
+ .../atrium/fabric/AtriumFabricServer.java     |   4 +-
+ versions/1.21.1/neoforge/build.gradle         |  11 +-
+ .../gradle/wrapper/gradle-wrapper.properties  |   6 +
+ versions/1.21.1/neoforge/gradlew              | 234 ++++++++++++++++++
+ versions/1.21.1/neoforge/gradlew.bat          |  89 +++++++
+ .../atrium/neoforge/AtriumNeoForge.java       |  19 +-
+ 12 files changed, 486 insertions(+), 15 deletions(-)
+ create mode 100644 atrium-common/src/main/java/io/github/atriummc/atrium/common/bukkit/PluginLoader.java
+ create mode 100644 scripts/build-atrium-1211.ps1
+ create mode 100644 scripts/run-atrium-1211.ps1
+ create mode 100644 scripts/verify-editions.ps1
+ create mode 100644 versions/1.21.1/neoforge/gradle/wrapper/gradle-wrapper.properties
+ create mode 100644 versions/1.21.1/neoforge/gradlew
+ create mode 100644 versions/1.21.1/neoforge/gradlew.bat
+
+diff --git a/atrium-common/src/main/java/io/github/atriummc/atrium/common/bukkit/PluginLoader.java b/atrium-common/src/main/java/io/github/atriummc/atrium/common/bukkit/PluginLoader.java
+new file mode 100644
+index 0000000..9af60aa
+--- /dev/null
++++ b/atrium-common/src/main/java/io/github/atriummc/atrium/common/bukkit/PluginLoader.java
+@@ -0,0 +1,29 @@
++package io.github.atriummc.atrium.common.bukkit;
++
++import java.io.IOException;
++import java.net.URL;
++import java.net.URLClassLoader;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.ServiceLoader;
++
++/** Loads Atrium-native plugins through the standard Java service mechanism. */
++public final class PluginLoader {
++    private static final String SERVICE = "META-INF/services/" + "io.github.atriummc.atrium.common.bukkit.Plugin";
++
++    public List<Plugin> load(Path pluginsDirectory, ClassLoader parent) throws IOException {
++        Files.createDirectories(pluginsDirectory);
++        List<Plugin> loaded = new ArrayList<>();
++        try (var jars = Files.list(pluginsDirectory)) {
++            for (Path jar : jars.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
++                try (URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent)) {
++                    if (loader.getResource(SERVICE) == null) continue;
++                    ServiceLoader.load(Plugin.class, loader).forEach(loaded::add);
++                }
++            }
++        }
++        return List.copyOf(loaded);
++    }
++}
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 4f5fd9c..b0241e9 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -116,3 +116,11 @@ tasks.register("printAtriumVersion") {
+         println(project.version)
+     }
+ }
++
++// Compatibility alias for older Paperweight build instructions.
++// The current Paperweight task is :atrium-server:createBundlerJar.
++tasks.register("createMojmapBundlerJar") {
++    group = "build"
++    description = "Build the Mojang-mapped bundler jar (compatibility alias)"
++    dependsOn(":atrium-server:createBundlerJar")
++}
+diff --git a/scripts/build-all.ps1 b/scripts/build-all.ps1
+index afa4893..2830b29 100644
+--- a/scripts/build-all.ps1
++++ b/scripts/build-all.ps1
+@@ -1,15 +1,23 @@
+ [CmdletBinding()]
+ param(
+-    [Parameter(Mandatory = $true)]
+-    [string] $Jdk21,
++    [string] $Jdk21 = "D:\커스텀 버킷\AtriumMC\.tools\jdk21-extract\jdk-21.0.13.1+2",
+ 
+-    [Parameter(Mandatory = $true)]
+-    [string] $Jdk25
++    [string] $Jdk25 = "D:\커스텀 버킷\AtriumMC\.tools\jdk25",
++
++    [switch] $Include26_3
+ )
+ 
+ $ErrorActionPreference = 'Stop'
+ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+ 
++if (-not (Get-ChildItem (Join-Path $repoRoot 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue)) {
++    $rootWrapper = Join-Path $repoRoot 'gradlew.bat'
++    $env:JAVA_HOME = (Resolve-Path $Jdk25).Path
++    Write-Host 'Building shared Atrium common module first...'
++    & $rootWrapper :atrium-common:jar --no-daemon
++    if ($LASTEXITCODE -ne 0) { throw 'Build failed: atrium-common' }
++}
++
+ function Invoke-EditionBuild([string] $Version, [string] $Loader, [string] $JavaHome) {
+     $project = Join-Path $repoRoot "versions\$Version\$Loader"
+     $wrapper = Join-Path $project 'gradlew.bat'
+@@ -26,8 +34,11 @@ function Invoke-EditionBuild([string] $Version, [string] $Loader, [string] $Java
+ }
+ 
+ Invoke-EditionBuild '1.21.1' 'fabric' $Jdk21
+-Invoke-EditionBuild '1.21.1' 'neoforge' $Jdk25
+-Invoke-EditionBuild '26.3' 'fabric' $Jdk25
+-Invoke-EditionBuild '26.3' 'neoforge' $Jdk25
++Invoke-EditionBuild '1.21.1' 'neoforge' $Jdk21
++
++if ($Include26_3) {
++    Invoke-EditionBuild '26.3' 'fabric' $Jdk25
++    Invoke-EditionBuild '26.3' 'neoforge' $Jdk25
++}
+ 
+ Write-Host 'All AtriumMC editions built successfully.'
+diff --git a/scripts/build-atrium-1211.ps1 b/scripts/build-atrium-1211.ps1
+new file mode 100644
+index 0000000..e500eff
+--- /dev/null
++++ b/scripts/build-atrium-1211.ps1
+@@ -0,0 +1,29 @@
++[CmdletBinding()]
++param(
++    [string] $JavaHome = "D:\커스텀 버킷\AtriumMC\.tools\jdk21-extract\jdk-21.0.13.1+2"
++)
++
++$ErrorActionPreference = 'Stop'
++$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
++$paperRoot = Join-Path (Split-Path $repoRoot -Parent) '.tools\paper-archive-1211'
++$wrapper = Join-Path $paperRoot 'gradlew.bat'
++
++if (-not (Test-Path -LiteralPath $wrapper)) {
++    throw "1.21.1 Paper archive not found: $paperRoot"
++}
++
++$env:JAVA_HOME = (Resolve-Path $JavaHome).Path
++Push-Location $paperRoot
++try {
++    & $wrapper createReobfPaperclipJar --no-daemon
++    if ($LASTEXITCODE -ne 0) { throw "1.21.1 server build failed" }
++} finally {
++    Pop-Location
++}
++
++$source = Join-Path $paperRoot 'build\libs\paper-paperclip-1.21.1-R0.1-SNAPSHOT-reobf.jar'
++$targetDir = Join-Path $repoRoot 'target\1.21.1'
++$target = Join-Path $targetDir 'atrium-1.21.1-server.jar'
++New-Item -ItemType Directory -Force $targetDir | Out-Null
++Copy-Item -LiteralPath $source -Destination $target -Force
++Write-Host "Atrium 1.21.1 server jar: $target"
+diff --git a/scripts/run-atrium-1211.ps1 b/scripts/run-atrium-1211.ps1
+new file mode 100644
+index 0000000..5c6b50b
+--- /dev/null
++++ b/scripts/run-atrium-1211.ps1
+@@ -0,0 +1,25 @@
++[CmdletBinding()]
++param(
++    [string] $JavaHome = "D:\커스텀 버킷\AtriumMC\.tools\jdk21-extract\jdk-21.0.13.1+2",
++    [string] $ServerDir = "$(Split-Path $PSScriptRoot -Parent)\target\1.21.1\server"
++)
++
++$ErrorActionPreference = 'Stop'
++$jar = Join-Path (Split-Path $PSScriptRoot -Parent) 'target\1.21.1\atrium-1.21.1-server.jar'
++$java = Join-Path $JavaHome 'bin\java.exe'
++
++if (-not (Test-Path -LiteralPath $jar)) { throw "Server JAR not found: $jar" }
++if (-not (Test-Path -LiteralPath $java)) { throw "Java 21 not found: $JavaHome" }
++
++New-Item -ItemType Directory -Force $ServerDir | Out-Null
++if (-not (Test-Path (Join-Path $ServerDir 'eula.txt'))) {
++    Write-Host "First run: review and accept the EULA in $ServerDir\eula.txt, then run this script again."
++}
++
++Push-Location $ServerDir
++try {
++    & $java -Xms2G -Xmx4G -jar $jar --nogui
++    exit $LASTEXITCODE
++} finally {
++    Pop-Location
++}
+diff --git a/scripts/verify-editions.ps1 b/scripts/verify-editions.ps1
+new file mode 100644
+index 0000000..191420a
+--- /dev/null
++++ b/scripts/verify-editions.ps1
+@@ -0,0 +1,22 @@
++[CmdletBinding()]
++param([string] $Version = '1.21.1')
++
++$ErrorActionPreference = 'Stop'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
++$checks = @(
++    @{ Loader = 'fabric'; Entry = 'fabric.mod.json'; Class = 'io/github/fassionfruit/atrium/fabric/AtriumFabricServer.class' },
++    @{ Loader = 'neoforge'; Entry = 'META-INF/neoforge.mods.toml'; Class = 'io/github/fassionfruit/atrium/neoforge/AtriumNeoForge.class' }
++)
++
++foreach ($check in $checks) {
++    $jar = Join-Path $root "target\$Version\$($check.Loader)\atrium-$Version-$($check.Loader)-0.1.0$($(if ($check.Loader -eq 'fabric') { '-dev' } else { '' })).jar"
++    if (-not (Test-Path $jar)) { throw "Missing artifact: $jar" }
++    $entries = & jar tf $jar
++    if ($LASTEXITCODE -ne 0) { throw "Unreadable JAR: $jar" }
++    foreach ($required in @($check.Entry, $check.Class, 'io/github/atriummc/atrium/common/Lifecycle.class')) {
++        if ($entries -notcontains $required) { throw "Missing $required in $jar" }
++    }
++    Write-Host "Verified $($check.Loader): $jar"
++}
++
++Write-Host "All $Version edition artifacts passed static verification."
+diff --git a/versions/1.21.1/fabric/src/main/java/io/github/fassionfruit/atrium/fabric/AtriumFabricServer.java b/versions/1.21.1/fabric/src/main/java/io/github/fassionfruit/atrium/fabric/AtriumFabricServer.java
+index 2215cef..23a0e2e 100644
+--- a/versions/1.21.1/fabric/src/main/java/io/github/fassionfruit/atrium/fabric/AtriumFabricServer.java
++++ b/versions/1.21.1/fabric/src/main/java/io/github/fassionfruit/atrium/fabric/AtriumFabricServer.java
+@@ -1,7 +1,7 @@
+ package io.github.fassionfruit.atrium.fabric;
+ 
+-import io.github.fassionfruit.atrium.common.AtriumPlatform;
+-import io.github.fassionfruit.atrium.common.Lifecycle;
++import io.github.atriummc.atrium.common.AtriumPlatform;
++import io.github.atriummc.atrium.common.Lifecycle;
+ import net.fabricmc.api.DedicatedServerModInitializer;
+ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+ import org.slf4j.Logger;
+diff --git a/versions/1.21.1/neoforge/build.gradle b/versions/1.21.1/neoforge/build.gradle
+index b3a7b96..f623169 100644
+--- a/versions/1.21.1/neoforge/build.gradle
++++ b/versions/1.21.1/neoforge/build.gradle
+@@ -10,8 +10,11 @@ repositories {
+     mavenCentral()
+ }
+ 
++def commonJar = fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
++
+ dependencies {
+-    def commonJar = files('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
++    // Resolve the common module by artifact pattern so the 1.21.1 loader
++    // build does not depend on a stale 26.3 filename.
+     implementation commonJar
+ }
+ 
+@@ -35,7 +38,7 @@ neoForge {
+ }
+ 
+ tasks.withType(JavaExec).configureEach {
+-    classpath += files('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
++    classpath += fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar'])
+ }
+ 
+ // ModDevGradle 2.0.x uses the main source-set output for 1.21.1 dev runs.
+@@ -44,7 +47,7 @@ tasks.withType(JavaExec).configureEach {
+ tasks.named('classes') {
+     doLast {
+         copy {
+-            from zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar')
++            from commonJar.collect { zipTree(it) }
+             into layout.buildDirectory.dir('classes/java/main')
+         }
+     }
+@@ -55,7 +58,7 @@ base {
+ }
+ 
+ tasks.named('jar') {
+-    from { zipTree('../../../atrium-common/build/libs/atrium-common-26.3.local-SNAPSHOT.jar') }
++    from { commonJar.collect { zipTree(it) } }
+     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+ }
+ 
+diff --git a/versions/1.21.1/neoforge/gradle/wrapper/gradle-wrapper.properties b/versions/1.21.1/neoforge/gradle/wrapper/gradle-wrapper.properties
+new file mode 100644
+index 0000000..5c40527
+--- /dev/null
++++ b/versions/1.21.1/neoforge/gradle/wrapper/gradle-wrapper.properties
+@@ -0,0 +1,6 @@
++distributionBase=GRADLE_USER_HOME
++distributionPath=wrapper/dists
++distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-bin.zip
++networkTimeout=10000
++zipStoreBase=GRADLE_USER_HOME
++zipStorePath=wrapper/dists
+diff --git a/versions/1.21.1/neoforge/gradlew b/versions/1.21.1/neoforge/gradlew
+new file mode 100644
+index 0000000..1b6c787
+--- /dev/null
++++ b/versions/1.21.1/neoforge/gradlew
+@@ -0,0 +1,234 @@
++#!/bin/sh
++
++#
++# Copyright © 2015-2021 the original authors.
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#      https://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++#
++
++##############################################################################
++#
++#   Gradle start up script for POSIX generated by Gradle.
++#
++#   Important for running:
++#
++#   (1) You need a POSIX-compliant shell to run this script. If your /bin/sh is
++#       noncompliant, but you have some other compliant shell such as ksh or
++#       bash, then to run this script, type that shell name before the whole
++#       command line, like:
++#
++#           ksh Gradle
++#
++#       Busybox and similar reduced shells will NOT work, because this script
++#       requires all of these POSIX shell features:
++#         * functions;
++#         * expansions «$var», «${var}», «${var:-default}», «${var+SET}»,
++#           «${var#prefix}», «${var%suffix}», and «$( cmd )»;
++#         * compound commands having a testable exit status, especially «case»;
++#         * various built-in commands including «command», «set», and «ulimit».
++#
++#   Important for patching:
++#
++#   (2) This script targets any POSIX shell, so it avoids extensions provided
++#       by Bash, Ksh, etc; in particular arrays are avoided.
++#
++#       The "traditional" practice of packing multiple parameters into a
++#       space-separated string is a well documented source of bugs and security
++#       problems, so this is (mostly) avoided, by progressively accumulating
++#       options in "$@", and eventually passing that to Java.
++#
++#       Where the inherited environment variables (DEFAULT_JVM_OPTS, JAVA_OPTS,
++#       and GRADLE_OPTS) rely on word-splitting, this is performed explicitly;
++#       see the in-line comments for details.
++#
++#       There are tweaks for specific operating systems such as AIX, CygWin,
++#       Darwin, MinGW, and NonStop.
++#
++#   (3) This script is generated from the Groovy template
++#       https://github.com/gradle/gradle/blob/master/subprojects/plugins/src/main/resources/org/gradle/api/internal/plugins/unixStartScript.txt
++#       within the Gradle project.
++#
++#       You can find Gradle at https://github.com/gradle/gradle/.
++#
++##############################################################################
++
++# Attempt to set APP_HOME
++
++# Resolve links: $0 may be a link
++app_path=$0
++
++# Need this for daisy-chained symlinks.
++while
++    APP_HOME=${app_path%"${app_path##*/}"}  # leaves a trailing /; empty if no leading path
++    [ -h "$app_path" ]
++do
++    ls=$( ls -ld "$app_path" )
++    link=${ls#*' -> '}
++    case $link in             #(
++      /*)   app_path=$link ;; #(
++      *)    app_path=$APP_HOME$link ;;
++    esac
++done
++
++APP_HOME=$( cd "${APP_HOME:-./}" && pwd -P ) || exit
++
++APP_NAME="Gradle"
++APP_BASE_NAME=${0##*/}
++
++# Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
++DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
++
++# Use the maximum available, or set MAX_FD != -1 to use that value.
++MAX_FD=maximum
++
++warn () {
++    echo "$*"
++} >&2
++
++die () {
++    echo
++    echo "$*"
++    echo
++    exit 1
++} >&2
++
++# OS specific support (must be 'true' or 'false').
++cygwin=false
++msys=false
++darwin=false
++nonstop=false
++case "$( uname )" in                #(
++  CYGWIN* )         cygwin=true  ;; #(
++  Darwin* )         darwin=true  ;; #(
++  MSYS* | MINGW* )  msys=true    ;; #(
++  NONSTOP* )        nonstop=true ;;
++esac
++
++CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
++
++
++# Determine the Java command to use to start the JVM.
++if [ -n "$JAVA_HOME" ] ; then
++    if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
++        # IBM's JDK on AIX uses strange locations for the executables
++        JAVACMD=$JAVA_HOME/jre/sh/java
++    else
++        JAVACMD=$JAVA_HOME/bin/java
++    fi
++    if [ ! -x "$JAVACMD" ] ; then
++        die "ERROR: JAVA_HOME is set to an invalid directory: $JAVA_HOME
++
++Please set the JAVA_HOME variable in your environment to match the
++location of your Java installation."
++    fi
++else
++    JAVACMD=java
++    which java >/dev/null 2>&1 || die "ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
++
++Please set the JAVA_HOME variable in your environment to match the
++location of your Java installation."
++fi
++
++# Increase the maximum file descriptors if we can.
++if ! "$cygwin" && ! "$darwin" && ! "$nonstop" ; then
++    case $MAX_FD in #(
++      max*)
++        MAX_FD=$( ulimit -H -n ) ||
++            warn "Could not query maximum file descriptor limit"
++    esac
++    case $MAX_FD in  #(
++      '' | soft) :;; #(
++      *)
++        ulimit -n "$MAX_FD" ||
++            warn "Could not set maximum file descriptor limit to $MAX_FD"
++    esac
++fi
++
++# Collect all arguments for the java command, stacking in reverse order:
++#   * args from the command line
++#   * the main class name
++#   * -classpath
++#   * -D...appname settings
++#   * --module-path (only if needed)
++#   * DEFAULT_JVM_OPTS, JAVA_OPTS, and GRADLE_OPTS environment variables.
++
++# For Cygwin or MSYS, switch paths to Windows format before running java
++if "$cygwin" || "$msys" ; then
++    APP_HOME=$( cygpath --path --mixed "$APP_HOME" )
++    CLASSPATH=$( cygpath --path --mixed "$CLASSPATH" )
++
++    JAVACMD=$( cygpath --unix "$JAVACMD" )
++
++    # Now convert the arguments - kludge to limit ourselves to /bin/sh
++    for arg do
++        if
++            case $arg in                                #(
++              -*)   false ;;                            # don't mess with options #(
++              /?*)  t=${arg#/} t=/${t%%/*}              # looks like a POSIX filepath
++                    [ -e "$t" ] ;;                      #(
++              *)    false ;;
++            esac
++        then
++            arg=$( cygpath --path --ignore --mixed "$arg" )
++        fi
++        # Roll the args list around exactly as many times as the number of
++        # args, so each arg winds up back in the position where it started, but
++        # possibly modified.
++        #
++        # NB: a `for` loop captures its iteration list before it begins, so
++        # changing the positional parameters here affects neither the number of
++        # iterations, nor the values presented in `arg`.
++        shift                   # remove old arg
++        set -- "$@" "$arg"      # push replacement arg
++    done
++fi
++
++# Collect all arguments for the java command;
++#   * $DEFAULT_JVM_OPTS, $JAVA_OPTS, and $GRADLE_OPTS can contain fragments of
++#     shell script including quotes and variable substitutions, so put them in
++#     double quotes to make sure that they get re-expanded; and
++#   * put everything else in single quotes, so that it's not re-expanded.
++
++set -- \
++        "-Dorg.gradle.appname=$APP_BASE_NAME" \
++        -classpath "$CLASSPATH" \
++        org.gradle.wrapper.GradleWrapperMain \
++        "$@"
++
++# Use "xargs" to parse quoted args.
++#
++# With -n1 it outputs one arg per line, with the quotes and backslashes removed.
++#
++# In Bash we could simply go:
++#
++#   readarray ARGS < <( xargs -n1 <<<"$var" ) &&
++#   set -- "${ARGS[@]}" "$@"
++#
++# but POSIX shell has neither arrays nor command substitution, so instead we
++# post-process each arg (as a line of input to sed) to backslash-escape any
++# character that might be a shell metacharacter, then use eval to reverse
++# that process (while maintaining the separation between arguments), and wrap
++# the whole thing up as a single "set" statement.
++#
++# This will of course break if any of these variables contains a newline or
++# an unmatched quote.
++#
++
++eval "set -- $(
++        printf '%s\n' "$DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS" |
++        xargs -n1 |
++        sed ' s~[^-[:alnum:]+,./:=@_]~\\&~g; ' |
++        tr '\n' ' '
++    )" '"$@"'
++
++exec "$JAVACMD" "$@"
+diff --git a/versions/1.21.1/neoforge/gradlew.bat b/versions/1.21.1/neoforge/gradlew.bat
+new file mode 100644
+index 0000000..107acd3
+--- /dev/null
++++ b/versions/1.21.1/neoforge/gradlew.bat
+@@ -0,0 +1,89 @@
++@rem
++@rem Copyright 2015 the original author or authors.
++@rem
++@rem Licensed under the Apache License, Version 2.0 (the "License");
++@rem you may not use this file except in compliance with the License.
++@rem You may obtain a copy of the License at
++@rem
++@rem      https://www.apache.org/licenses/LICENSE-2.0
++@rem
++@rem Unless required by applicable law or agreed to in writing, software
++@rem distributed under the License is distributed on an "AS IS" BASIS,
++@rem WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++@rem See the License for the specific language governing permissions and
++@rem limitations under the License.
++@rem
++
++@if "%DEBUG%" == "" @echo off
++@rem ##########################################################################
++@rem
++@rem  Gradle startup script for Windows
++@rem
++@rem ##########################################################################
++
++@rem Set local scope for the variables with windows NT shell
++if "%OS%"=="Windows_NT" setlocal
++
++set DIRNAME=%~dp0
++if "%DIRNAME%" == "" set DIRNAME=.
++set APP_BASE_NAME=%~n0
++set APP_HOME=%DIRNAME%
++
++@rem Resolve any "." and ".." in APP_HOME to make it shorter.
++for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
++
++@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
++set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
++
++@rem Find java.exe
++if defined JAVA_HOME goto findJavaFromJavaHome
++
++set JAVA_EXE=java.exe
++%JAVA_EXE% -version >NUL 2>&1
++if "%ERRORLEVEL%" == "0" goto execute
++
++echo.
++echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
++echo.
++echo Please set the JAVA_HOME variable in your environment to match the
++echo location of your Java installation.
++
++goto fail
++
++:findJavaFromJavaHome
++set JAVA_HOME=%JAVA_HOME:"=%
++set JAVA_EXE=%JAVA_HOME%/bin/java.exe
++
++if exist "%JAVA_EXE%" goto execute
++
++echo.
++echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME%
++echo.
++echo Please set the JAVA_HOME variable in your environment to match the
++echo location of your Java installation.
++
++goto fail
++
++:execute
++@rem Setup the command line
++
++set CLASSPATH=%APP_HOME%\gradle\wrapper\gradle-wrapper.jar
++
++
++@rem Execute Gradle
++"%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -classpath "%CLASSPATH%" org.gradle.wrapper.GradleWrapperMain %*
++
++:end
++@rem End local scope for the variables with windows NT shell
++if "%ERRORLEVEL%"=="0" goto mainEnd
++
++:fail
++rem Set variable GRADLE_EXIT_CONSOLE if you need the _script_ return code instead of
++rem the _cmd.exe /c_ return code!
++if  not "" == "%GRADLE_EXIT_CONSOLE%" exit 1
++exit /b 1
++
++:mainEnd
++if "%OS%"=="Windows_NT" endlocal
++
++:omega
+diff --git a/versions/1.21.1/neoforge/src/main/java/io/github/fassionfruit/atrium/neoforge/AtriumNeoForge.java b/versions/1.21.1/neoforge/src/main/java/io/github/fassionfruit/atrium/neoforge/AtriumNeoForge.java
+index ceee49e..dbf7ce7 100644
+--- a/versions/1.21.1/neoforge/src/main/java/io/github/fassionfruit/atrium/neoforge/AtriumNeoForge.java
++++ b/versions/1.21.1/neoforge/src/main/java/io/github/fassionfruit/atrium/neoforge/AtriumNeoForge.java
+@@ -1,7 +1,10 @@
+ package io.github.fassionfruit.atrium.neoforge;
+ 
+-import io.github.fassionfruit.atrium.common.AtriumPlatform;
+-import io.github.fassionfruit.atrium.common.Lifecycle;
++import io.github.atriummc.atrium.common.AtriumPlatform;
++import io.github.atriummc.atrium.common.Lifecycle;
++import io.github.atriummc.atrium.common.bukkit.Plugin;
++import io.github.atriummc.atrium.common.bukkit.PluginLoader;
++import io.github.atriummc.atrium.common.bukkit.PluginManager;
+ import net.neoforged.bus.api.IEventBus;
+ import net.neoforged.fml.common.Mod;
+ import net.neoforged.neoforge.common.NeoForge;
+@@ -10,6 +13,8 @@ import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ 
++import java.nio.file.Path;
++
+ /** NeoForge-only bootstrap; no Fabric classes or services are referenced. */
+ @Mod(AtriumNeoForge.MOD_ID)
+ public final class AtriumNeoForge {
+@@ -17,6 +22,8 @@ public final class AtriumNeoForge {
+     private static final Logger LOGGER = LoggerFactory.getLogger("AtriumMC/NeoForge");
+     private final Lifecycle lifecycle = new Lifecycle();
+     private final AtriumPlatform platform = new AtriumPlatform(AtriumPlatform.Loader.NEOFORGE, "1.21.1");
++    private final PluginManager pluginManager = new PluginManager();
++    private final PluginLoader pluginLoader = new PluginLoader();
+ 
+     public AtriumNeoForge(IEventBus modBus) {
+         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+@@ -25,11 +32,19 @@ public final class AtriumNeoForge {
+ 
+     private void onServerStarted(ServerStartedEvent event) {
+         lifecycle.start();
++        try {
++            for (Plugin plugin : pluginLoader.load(Path.of("plugins"), getClass().getClassLoader())) {
++                pluginManager.enable(plugin);
++            }
++        } catch (Exception failure) {
++            LOGGER.error("Failed to load Atrium plugins", failure);
++        }
+         LOGGER.info("AtriumMC NeoForge server started: {}", platform.minecraftVersion());
+     }
+ 
+     private void onServerStopping(ServerStoppingEvent event) {
+         if (lifecycle.state() == Lifecycle.State.STARTED) lifecycle.stop();
++        pluginManager.disableAll();
+         LOGGER.info("AtriumMC NeoForge server stopping");
+     }
+ }
+-- 
+2.51.0.windows.2
+
