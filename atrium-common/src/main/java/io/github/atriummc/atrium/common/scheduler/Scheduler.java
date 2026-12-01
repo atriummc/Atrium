@@ -1,0 +1,140 @@
+package io.github.atriummc.atrium.common.scheduler;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadFactory;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Platform-neutral task scheduler used by Atrium plugins.
+ *
+ * <p>The synchronous executor is a serialized executor. A platform adapter can
+ * replace it with the server main-thread executor when it is available. The
+ * asynchronous executor is owned by this scheduler and is always stopped by
+ * {@link #close()}.</p>
+ */
+public final class Scheduler implements AutoCloseable {
+    private final ScheduledExecutorService synchronous;
+    private final ScheduledExecutorService asynchronous;
+    private final Set<Task> tasks = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean closed = new AtomicBoolean();
+
+    public Scheduler() {
+        this(newNamedFactory("Atrium-Scheduler-Sync"), newNamedFactory("Atrium-Scheduler-Async"));
+    }
+
+    public Scheduler(ThreadFactory synchronousFactory, ThreadFactory asynchronousFactory) {
+        synchronous = Executors.newSingleThreadScheduledExecutor(
+                Objects.requireNonNull(synchronousFactory, "synchronousFactory"));
+        asynchronous = Executors.newScheduledThreadPool(2,
+                Objects.requireNonNull(asynchronousFactory, "asynchronousFactory"));
+    }
+
+    public Task run(Runnable action) { return runLater(action, Duration.ZERO); }
+
+    public Task runLater(Runnable action, Duration delay) {
+        return schedule(action, delay, null, false);
+    }
+
+    public Task runRepeating(Runnable action, Duration delay, Duration period) {
+        return schedule(action, delay, period, false);
+    }
+
+    public Task runAsync(Runnable action) { return runAsyncLater(action, Duration.ZERO); }
+
+    public Task runAsyncLater(Runnable action, Duration delay) {
+        return schedule(action, delay, null, true);
+    }
+
+    public Task runAsyncRepeating(Runnable action, Duration delay, Duration period) {
+        return schedule(action, delay, period, true);
+    }
+
+    private Task schedule(Runnable action, Duration delay, Duration period, boolean async) {
+        Objects.requireNonNull(action, "action");
+        requirePositiveOrZero(delay, "delay");
+        if (period != null) requirePositive(period, "period");
+        if (closed.get()) throw new IllegalStateException("Scheduler is closed");
+
+        Task task = new Task(action, tasks);
+        tasks.add(task);
+        ScheduledExecutorService executor = async ? asynchronous : synchronous;
+        try {
+            ScheduledFuture<?> future = period == null
+                    ? executor.schedule(task, delay.toNanos(), TimeUnit.NANOSECONDS)
+                    : executor.scheduleAtFixedRate(task, delay.toNanos(), period.toNanos(), TimeUnit.NANOSECONDS);
+            task.future = future;
+            return task;
+        } catch (RuntimeException failure) {
+            tasks.remove(task);
+            throw failure;
+        }
+    }
+
+    private static void requirePositiveOrZero(Duration value, String name) {
+        if (value.isNegative()) throw new IllegalArgumentException(name + " cannot be negative");
+    }
+
+    private static void requirePositive(Duration value, String name) {
+        if (value.isZero() || value.isNegative()) throw new IllegalArgumentException(name + " must be positive");
+    }
+
+    private static ThreadFactory newNamedFactory(String prefix) {
+        AtomicInteger sequence = new AtomicInteger();
+        return runnable -> {
+            Thread thread = new Thread(runnable, prefix + "-" + sequence.incrementAndGet());
+            thread.setDaemon(true);
+            return thread;
+        };
+    }
+
+    @Override
+    public void close() {
+        if (!closed.compareAndSet(false, true)) return;
+        tasks.forEach(task -> task.cancel(false));
+        tasks.clear();
+        synchronous.shutdownNow();
+        asynchronous.shutdownNow();
+    }
+
+    public boolean isClosed() { return closed.get(); }
+
+    public static final class Task implements Runnable {
+        private final Runnable action;
+        private final Set<Task> owner;
+        private volatile ScheduledFuture<?> future;
+
+        private Task(Runnable action, Set<Task> owner) {
+            this.action = action;
+            this.owner = owner;
+        }
+
+        @Override
+        public void run() {
+            try {
+                if (!isCancelled()) action.run();
+            } finally {
+                if (future != null && future.isDone()) owner.remove(this);
+            }
+        }
+
+        public boolean cancel() { return cancel(false); }
+
+        public boolean cancel(boolean mayInterruptIfRunning) {
+            ScheduledFuture<?> current = future;
+            boolean cancelled = current != null && current.cancel(mayInterruptIfRunning);
+            owner.remove(this);
+            return cancelled;
+        }
+
+        public boolean isCancelled() { return future != null && future.isCancelled(); }
+        public boolean isDone() { return future != null && future.isDone(); }
+    }
+}

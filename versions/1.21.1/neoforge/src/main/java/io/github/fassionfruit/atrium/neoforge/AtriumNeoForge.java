@@ -10,6 +10,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,14 +25,21 @@ public final class AtriumNeoForge {
     private final AtriumPlatform platform = new AtriumPlatform(AtriumPlatform.Loader.NEOFORGE, "1.21.1");
     private final PluginManager pluginManager = new PluginManager();
     private final PluginLoader pluginLoader = new PluginLoader();
+    private final NeoForgeBridge bridge = new NeoForgeBridge();
 
     public AtriumNeoForge(IEventBus modBus) {
         NeoForge.EVENT_BUS.addListener(this::onServerStarted);
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        bridge.registerCommands(event);
     }
 
     private void onServerStarted(ServerStartedEvent event) {
         lifecycle.start();
+        bridge.dispatch(new NeoForgeBridge.ServerStarted());
         try {
             pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
         } catch (Exception failure) {
@@ -41,6 +49,7 @@ public final class AtriumNeoForge {
     }
 
     private void onServerStopping(ServerStoppingEvent event) {
+        bridge.dispatch(new NeoForgeBridge.ServerStopping());
         if (lifecycle.state() == Lifecycle.State.STARTED) lifecycle.stop();
         pluginManager.disableAll();
         try {

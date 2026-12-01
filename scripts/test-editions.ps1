@@ -35,16 +35,8 @@ foreach ($loader in @('fabric', 'neoforge')) {
     }
 
     if ($Boot) {
-        $runDir = Join-Path $root "target\$Version\smoke-$loader"
-        New-Item -ItemType Directory -Force -Path (Join-Path $runDir 'plugins') | Out-Null
-        if (-not (Test-Path (Join-Path $runDir 'eula.txt'))) { 'eula=true' | Set-Content (Join-Path $runDir 'eula.txt') }
-        $log = Join-Path $runDir 'smoke.log'
-        $process = Start-Process -FilePath $wrapper -WorkingDirectory $runDir -ArgumentList "-p `"$project`" runServer --no-daemon" -RedirectStandardOutput $log -RedirectStandardError "$log.err" -PassThru
-        try {
-            if (-not $process.WaitForExit(120000)) { Stop-Process $process.Id -Force; throw "$loader server did not start within 120 seconds." }
-            $output = (Get-Content $log -Raw -ErrorAction SilentlyContinue) + (Get-Content "$log.err" -Raw -ErrorAction SilentlyContinue)
-            if ($output -notmatch 'AtriumMC .* server started|Done \(') { throw "$loader server smoke test failed. See $log" }
-        } finally { if (-not $process.HasExited) { Stop-Process $process.Id -Force } }
+        & (Join-Path $PSScriptRoot 'smoke-servers-1211.ps1') -Loader $loader -KeepServerDirs
+        if ($LASTEXITCODE -ne 0) { throw "$loader server smoke test failed." }
     }
     Write-Host "Passed $loader edition test."
 }

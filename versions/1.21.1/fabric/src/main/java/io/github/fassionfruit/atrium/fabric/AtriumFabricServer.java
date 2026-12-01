@@ -17,12 +17,15 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
     private final Lifecycle lifecycle = new Lifecycle();
     private final PluginManager pluginManager = new PluginManager();
     private final PluginLoader pluginLoader = new PluginLoader();
+    private final FabricAtriumBridge bridge = new FabricAtriumBridge();
 
     @Override
     public void onInitializeServer() {
         var platform = new AtriumPlatform(AtriumPlatform.Loader.FABRIC, "1.21.1");
+        bridge.registerCommands();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             lifecycle.start();
+            bridge.dispatch(new FabricServerStartedEvent(server));
             try {
                 pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
             } catch (Exception failure) {
@@ -31,6 +34,7 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
             LOGGER.info("AtriumMC Fabric server started: {}", platform.minecraftVersion());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            bridge.dispatch(new FabricServerStoppingEvent(server));
             pluginManager.disableAll();
             try {
                 pluginLoader.close();

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.ServiceLoader;
 import java.io.InputStream;
 import java.util.Properties;
@@ -64,8 +65,26 @@ public final class PluginLoader {
             String version = values.getProperty("version", "0.0.0");
             String main = values.getProperty("main");
             if (name == null || main == null) throw new IllegalArgumentException("plugin.yml requires name and main");
-            return new PluginDescription(name, version, main, list(values.getProperty("depend")), list(values.getProperty("softdepend")));
+            return new PluginDescription(name, version, main,
+                    list(values.getProperty("depend")), list(values.getProperty("softdepend")),
+                    list(values.getProperty("authors", values.getProperty("author"))),
+                    scalar(values.getProperty("website")), scalar(values.getProperty("description")),
+                    scalar(values.getProperty("prefix")), scalar(values.getProperty("api-version")),
+                    load(values.getProperty("load")), Map.of(), Map.of());
         }
+    }
+
+    private static String scalar(String value) {
+        if (value == null) return null;
+        String result = value.trim();
+        if ((result.startsWith("\"") && result.endsWith("\"")) || (result.startsWith("'") && result.endsWith("'")))
+            result = result.substring(1, result.length() - 1);
+        return result.isBlank() ? null : result;
+    }
+
+    private static PluginDescription.LoadOrder load(String value) {
+        return "STARTUP".equalsIgnoreCase(value == null ? "" : value.trim())
+                ? PluginDescription.LoadOrder.STARTUP : PluginDescription.LoadOrder.POSTWORLD;
     }
 
     private static List<String> list(String value) {

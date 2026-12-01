@@ -73,4 +73,29 @@ The loader installers and generated server runtimes are intentionally ignored
 from source control; only the Atrium mod artifacts and automation scripts are
 part of this repository.
 
+## Deployment packages
+
+Create lightweight packages containing the Atrium mod and the standard server
+directories:
+
+```powershell
+& .\scripts\package-editions.ps1
+```
+
+To install the official loader and include its generated server runtime in each
+package, use Java 21 and the following command. This downloads Fabric and
+NeoForge installers from their official Maven repositories:
+
+```powershell
+& .\scripts\package-editions.ps1 `
+  -InstallLoader `
+  -IncludeServerRuntime `
+  -JavaHome "D:\path\to\jdk-21"
+```
+
+The ZIP files are written to `target/1.21.1/packages`. Every package contains
+`mods`, `config`, `plugins`, and `world`; the Atrium JAR is placed in `mods`.
+Without `-IncludeServerRuntime`, the ZIP is a portable Atrium module package
+and the loader server must be installed separately with the run scripts.
+
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.
