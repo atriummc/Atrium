@@ -13,7 +13,7 @@ if ($ValidateScripts) {
     $scripts = @(
         'build-all.ps1', 'install-loader-1211.ps1', 'run-fabric-1211.ps1',
         'run-neoforge-1211.ps1', 'smoke-servers-1211.ps1', 'test-editions.ps1',
-        'verify-editions.ps1', 'verify-1211-ci.ps1'
+        'verify-editions.ps1', 'verify-1211-ci.ps1', 'package-editions.ps1'
     )
     foreach ($name in $scripts) {
         $path = Join-Path $PSScriptRoot $name
@@ -44,6 +44,12 @@ foreach ($class in @(
 )) {
     $path = Join-Path $commonClasses $class
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing common API class: $class" }
+}
+
+$testSources = Get-ChildItem -LiteralPath (Join-Path $root 'atrium-common\src\test') -Recurse -File -ErrorAction SilentlyContinue
+if (-not $testSources) { throw 'No common test sources found.' }
+foreach ($requiredTest in @('CommandDispatcherTest.java', 'PluginApiTest.java')) {
+    if (-not ($testSources.Name -contains $requiredTest)) { throw "Missing integration test source: $requiredTest" }
 }
 
 $commonJar = Get-ChildItem -LiteralPath (Join-Path $root 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue |

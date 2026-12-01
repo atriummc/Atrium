@@ -18,25 +18,17 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
     private final PluginManager pluginManager = new PluginManager();
     private final PluginLoader pluginLoader = new PluginLoader();
     private final FabricAtriumBridge bridge = new FabricAtriumBridge();
+    private boolean pluginsLoaded;
 
     @Override
     public void onInitializeServer() {
         var platform = new AtriumPlatform(AtriumPlatform.Loader.FABRIC, "1.21.1");
-        // The current 1.21.1 mappings expose a different runtime descriptor for
-        // CommandRegistrationCallback's registry argument. Keep command wiring
-        // out of the server entrypoint until the bridge is remapped against the
-        // exact loader mappings; plugin lifecycle and event wiring must remain
-        // boot-safe in the meantime.
-        // Player/network callbacks are kept out of the bootstrap path until
-        // Fabric 1.21.1 mappings are aligned with the adapter implementation.
+        bridge.registerCallbacks();
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> loadPlugins());
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             lifecycle.start();
             bridge.dispatch(new FabricServerStartedEvent(server));
-            try {
-                pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
-            } catch (Exception failure) {
-                LOGGER.error("Failed to load Atrium plugins", failure);
-            }
+            loadPlugins();
             LOGGER.info("AtriumMC Fabric server started: {}", platform.minecraftVersion());
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
@@ -50,5 +42,15 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
             if (lifecycle.state() == Lifecycle.State.STARTED) lifecycle.stop();
             LOGGER.info("AtriumMC Fabric server stopped");
         });
+    }
+
+    private void loadPlugins() {
+        if (pluginsLoaded) return;
+        try {
+            pluginManager.enableAll(pluginLoader.load(Path.of("plugins"), getClass().getClassLoader()));
+            pluginsLoaded = true;
+        } catch (Exception failure) {
+            LOGGER.error("Failed to load Atrium plugins", failure);
+        }
     }
 }

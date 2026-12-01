@@ -5,6 +5,7 @@ param(
     [switch] $Install,
     [switch] $ForceInstall,
     [switch] $AcceptEula,
+    [string] $CommandFile = '',
     [int] $MinMemoryGb = 2,
     [int] $MaxMemoryGb = 4
 )
@@ -41,4 +42,11 @@ $artifact = Get-ChildItem (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\
 if (-not $artifact) { throw 'NeoForge Atrium artifact not found. Build it before starting the server.' }
 Copy-Item $artifact.FullName (Join-Path $ServerDir 'mods') -Force
 if ($AcceptEula) { 'eula=true' | Set-Content -LiteralPath (Join-Path $ServerDir 'eula.txt') -Encoding ascii }
-Push-Location $ServerDir; try { & $java "-Xms${MinMemoryGb}G" "-Xmx${MaxMemoryGb}G" '@user_jvm_args.txt' '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt' nogui; exit $LASTEXITCODE } finally { Pop-Location }
+Push-Location $ServerDir; try {
+    $javaArgs = @("-Xms${MinMemoryGb}G", "-Xmx${MaxMemoryGb}G", '@user_jvm_args.txt', '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt', 'nogui')
+    if (-not [string]::IsNullOrWhiteSpace($CommandFile)) {
+        if (-not (Test-Path -LiteralPath $CommandFile)) { throw "Command file not found: $CommandFile" }
+        Get-Content -LiteralPath $CommandFile | & $java @javaArgs
+    } else { & $java @javaArgs }
+    exit $LASTEXITCODE
+} finally { Pop-Location }

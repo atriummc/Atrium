@@ -19,6 +19,7 @@ public abstract class JavaPlugin implements Plugin {
     private Logger logger;
     private PluginManager pluginManager;
     private Scheduler scheduler;
+    private final io.github.atriummc.atrium.common.scheduler.Scheduler schedulerBackend = new io.github.atriummc.atrium.common.scheduler.Scheduler();
     private final Map<String, PluginCommand> commands = new ConcurrentHashMap<>();
 
     protected JavaPlugin() {
@@ -35,6 +36,7 @@ public abstract class JavaPlugin implements Plugin {
     public final PluginManager getServer() { return pluginManager; }
     public final PluginManager getPluginManager() { return pluginManager; }
     public final Scheduler getScheduler() { return scheduler; }
+    final io.github.atriummc.atrium.common.scheduler.Scheduler schedulerBackend() { return schedulerBackend; }
     public final PluginCommand getCommand(String name) { return commands.get(name.toLowerCase(java.util.Locale.ROOT)); }
     protected final PluginCommand registerCommand(String name) {
         PluginCommand command = new PluginCommand(name);
@@ -54,5 +56,6 @@ public abstract class JavaPlugin implements Plugin {
     /** Called by Atrium's manager immediately before onDisable. */
     final void shutdownScheduler() {
         scheduler.close();
+        schedulerBackend.close();
     }
 }

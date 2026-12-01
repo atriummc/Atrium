@@ -60,15 +60,33 @@ public final class NeoForgeEntityBridge {
         @Override public Location location() {
             return new Location(world().key(), handle.getX(), handle.getY(), handle.getZ(), handle.getYRot(), handle.getXRot());
         }
-        @Override public void teleport(Location location) { handle.teleportTo(location.x(), location.y(), location.z()); }
+        @Override public void teleport(Location location) {
+            if (location == null) throw new IllegalArgumentException("location cannot be null");
+            handle.teleportTo(location.x(), location.y(), location.z());
+            handle.setYRot(location.yaw());
+            handle.setXRot(location.pitch());
+        }
         @Override public Vector3 velocity() { var v = handle.getDeltaMovement(); return new Vector3(v.x, v.y, v.z); }
-        @Override public void setVelocity(Vector3 velocity) { handle.setDeltaMovement(velocity.x(), velocity.y(), velocity.z()); }
+        @Override public void setVelocity(Vector3 velocity) {
+            if (velocity == null) throw new IllegalArgumentException("velocity cannot be null");
+            handle.setDeltaMovement(velocity.x(), velocity.y(), velocity.z());
+            handle.hurtMarked = true;
+        }
         @Override public boolean valid() { return !handle.isRemoved(); }
         @Override public void remove() { handle.discard(); }
         @Override public double health() { return handle instanceof net.minecraft.world.entity.LivingEntity living ? living.getHealth() : 0; }
         @Override public double maxHealth() { return handle instanceof net.minecraft.world.entity.LivingEntity living ? living.getMaxHealth() : 0; }
-        @Override public void setHealth(double health) { if (handle instanceof net.minecraft.world.entity.LivingEntity living) living.setHealth((float) health); }
-        @Override public void damage(double amount) { if (handle instanceof net.minecraft.world.entity.LivingEntity living) living.hurt(handle.damageSources().generic(), (float) amount); }
+        @Override public void setHealth(double health) {
+            if (handle instanceof net.minecraft.world.entity.LivingEntity living) {
+                living.setHealth((float) Math.max(0, Math.min(health, living.getMaxHealth())));
+            }
+        }
+        @Override public void damage(double amount) {
+            if (amount < 0 || !Double.isFinite(amount)) throw new IllegalArgumentException("damage must be finite and non-negative");
+            if (handle instanceof net.minecraft.world.entity.LivingEntity living) {
+                living.hurt(handle.damageSources().generic(), (float) amount);
+            }
+        }
     }
 
     private record LevelAdapter(net.minecraft.world.level.Level handle) implements World {

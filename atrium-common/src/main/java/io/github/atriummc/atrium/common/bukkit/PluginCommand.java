@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 
 /** Small, loader-neutral subset of Bukkit's PluginCommand API. */
-public final class PluginCommand {
+public class PluginCommand implements org.bukkit.command.PluginCommand {
     private final String name;
     private final String description;
     private final String usage;
@@ -29,8 +29,12 @@ public final class PluginCommand {
     public List<String> getAliases() { return aliases; }
     public CommandExecutor getExecutor() { return executor; }
     public TabCompleter getTabCompleter() { return completer; }
-    public void setExecutor(CommandExecutor executor) { this.executor = executor; }
-    public void setTabCompleter(TabCompleter completer) { this.completer = completer; }
+    @Override public void setExecutor(org.bukkit.command.CommandExecutor executor) {
+        this.executor = executor == null ? null : (sender, command, label, args) -> executor.onCommand(sender, this, label, args);
+    }
+    @Override public void setTabCompleter(org.bukkit.command.TabCompleter completer) {
+        this.completer = completer == null ? null : (sender, command, alias, args) -> completer.onTabComplete(sender, this, alias, args);
+    }
     public boolean execute(CommandSender sender, String label, String... args) {
         if (permission != null && !sender.hasPermission(permission)) return false;
         return executor != null && executor.onCommand(sender, this, label, args == null ? new String[0] : args);

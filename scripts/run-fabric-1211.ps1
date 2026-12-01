@@ -5,6 +5,7 @@ param(
     [switch] $Install,
     [switch] $ForceInstall,
     [switch] $AcceptEula,
+    [string] $CommandFile = '',
     [int] $MinMemoryGb = 2,
     [int] $MaxMemoryGb = 4
 )
@@ -48,4 +49,11 @@ $artifact = Get-ChildItem (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\
 if (-not $artifact) { throw 'Fabric Atrium artifact not found. Build it before starting the server.' }
 Copy-Item $artifact.FullName (Join-Path $ServerDir 'mods') -Force
 if ($AcceptEula) { 'eula=true' | Set-Content -LiteralPath (Join-Path $ServerDir 'eula.txt') -Encoding ascii }
-Push-Location $ServerDir; try { & $java "-Xms${MinMemoryGb}G" "-Xmx${MaxMemoryGb}G" -jar 'fabric-server-launch.jar' nogui; exit $LASTEXITCODE } finally { Pop-Location }
+Push-Location $ServerDir; try {
+    $javaArgs = @("-Xms${MinMemoryGb}G", "-Xmx${MaxMemoryGb}G", '-jar', 'fabric-server-launch.jar', 'nogui')
+    if (-not [string]::IsNullOrWhiteSpace($CommandFile)) {
+        if (-not (Test-Path -LiteralPath $CommandFile)) { throw "Command file not found: $CommandFile" }
+        Get-Content -LiteralPath $CommandFile | & $java @javaArgs
+    } else { & $java @javaArgs }
+    exit $LASTEXITCODE
+} finally { Pop-Location }

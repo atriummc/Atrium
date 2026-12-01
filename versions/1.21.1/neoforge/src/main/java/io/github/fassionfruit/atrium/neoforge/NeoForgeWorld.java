@@ -45,6 +45,10 @@ public final class NeoForgeWorld implements World {
     static net.minecraft.core.BlockPos nativePos(BlockPos pos) { return new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()); }
     static BlockPos position(net.minecraft.core.BlockPos pos) { return new BlockPos(pos.getX(), pos.getY(), pos.getZ()); }
     static BlockState state(net.minecraft.world.level.block.state.BlockState state) {
-        return new BlockState(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+        var properties = new java.util.LinkedHashMap<String, String>();
+        for (var entry : state.getValues().entrySet()) {
+            properties.put(entry.getKey().getName(), entry.getValue().toString());
+        }
+        return new BlockState(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), properties);
     }
 }

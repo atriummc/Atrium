@@ -146,13 +146,32 @@ public final class Scheduler implements AutoCloseable {
     @Override
     public void close() {
         if (!closed.compareAndSet(false, true)) return;
-        tasks.forEach(task -> task.cancel(false));
-        tasks.clear();
+        cancelAll();
         synchronous.shutdownNow();
         asynchronous.shutdownNow();
+        tasks.clear();
     }
 
     public boolean isClosed() { return closed.get(); }
+
+    /** Cancels every task currently owned by this scheduler. */
+    public void cancelAll() {
+        for (Task task : tasks.toArray(Task[]::new)) task.cancel(false);
+    }
+
+    /** Returns the number of tracked delayed and repeating tasks. */
+    public int taskCount() { return tasks.size(); }
+
+    /** Waits for both executors to terminate after close(). */
+    public boolean awaitTermination(Duration timeout) throws InterruptedException {
+        Objects.requireNonNull(timeout, "timeout");
+        if (timeout.isNegative()) throw new IllegalArgumentException("timeout cannot be negative");
+        long total = nanos(timeout, "timeout");
+        long started = System.nanoTime();
+        if (!synchronous.awaitTermination(total, TimeUnit.NANOSECONDS)) return false;
+        long remaining = Math.max(0L, total - (System.nanoTime() - started));
+        return asynchronous.awaitTermination(remaining, TimeUnit.NANOSECONDS);
+    }
 
     public static final class Task implements Runnable {
         private final Runnable action;
