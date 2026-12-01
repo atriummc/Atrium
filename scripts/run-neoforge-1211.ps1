@@ -40,6 +40,7 @@ if ($MinMemoryGb -lt 1 -or $MaxMemoryGb -lt $MinMemoryGb) { throw 'Memory values
 New-Item -ItemType Directory -Force (Join-Path $ServerDir 'mods'), (Join-Path $ServerDir 'plugins') | Out-Null
 $artifact = Get-ChildItem (Join-Path (Split-Path $PSScriptRoot -Parent) 'target\1.21.1\neoforge') -Filter 'atrium-*.jar' -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $artifact) { throw 'NeoForge Atrium artifact not found. Build it before starting the server.' }
+Get-ChildItem (Join-Path $ServerDir 'mods') -Filter 'atrium-*.jar' -File -ErrorAction SilentlyContinue | Remove-Item -Force
 Copy-Item $artifact.FullName (Join-Path $ServerDir 'mods') -Force
 if ($AcceptEula) { 'eula=true' | Set-Content -LiteralPath (Join-Path $ServerDir 'eula.txt') -Encoding ascii }
 Push-Location $ServerDir; try {

@@ -14,7 +14,7 @@ public final class PluginManager implements org.bukkit.plugin.PluginManager, org
         if (plugin instanceof JavaPlugin javaPlugin)
             javaPlugin.initialize(descriptor, new java.io.File("plugins", descriptor.name()), this);
         plugins.put(descriptor.name(), plugin); states.put(descriptor.name(), State.ENABLING);
-        try { plugin.onEnable(); states.put(descriptor.name(), State.ENABLED); }
+        try { plugin.onEnable(); if (plugin instanceof JavaPlugin javaPlugin) javaPlugin.markEnabled(true); states.put(descriptor.name(), State.ENABLED); }
         catch (RuntimeException failure) { plugins.remove(descriptor.name()); states.remove(descriptor.name()); throw failure; }
     }
 
@@ -45,6 +45,7 @@ public final class PluginManager implements org.bukkit.plugin.PluginManager, org
         if (plugin == null) return;
         states.put(name, State.DISABLING);
         try { plugin.onDisable(); } finally {
+            if (plugin instanceof JavaPlugin javaPlugin) javaPlugin.markEnabled(false);
             if (plugin instanceof JavaPlugin javaPlugin) javaPlugin.shutdownScheduler();
             states.put(name, State.DISABLED);
         }

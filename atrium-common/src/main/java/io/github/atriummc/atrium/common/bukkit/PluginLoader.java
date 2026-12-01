@@ -13,6 +13,7 @@ import java.util.ServiceLoader;
 import java.io.InputStream;
 import java.util.Properties;
 import java.util.regex.Pattern;
+import java.lang.reflect.Modifier;
 
 /** Loads Atrium-native plugins through the standard Java service mechanism. */
 public final class PluginLoader {
@@ -27,9 +28,14 @@ public final class PluginLoader {
             for (Path jar : jars.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
                 URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent);
                 try {
-                    if (loader.getResource(SERVICE) == null) { loader.close(); continue; }
                     PluginDescription descriptor = readDescription(loader);
-                    ServiceLoader.load(Plugin.class, loader).forEach(plugin -> {
+                    List<Plugin> discovered = new ArrayList<>();
+                    ServiceLoader.load(Plugin.class, loader).forEach(discovered::add);
+                    if (discovered.isEmpty() && descriptor != null) {
+                        discovered.add(instantiateMain(loader, descriptor.main()));
+                    }
+                    if (discovered.isEmpty()) { loader.close(); continue; }
+                    discovered.forEach(plugin -> {
                         PluginDescription effective = descriptor == null ? plugin.description() : descriptor;
                         if (plugin instanceof JavaPlugin javaPlugin)
                             javaPlugin.initialize(effective, pluginsDirectory.resolve(effective.name()).toFile(), null);
@@ -46,6 +52,17 @@ public final class PluginLoader {
             }
         }
         return List.copyOf(loaded);
+    }
+
+    private static Plugin instantiateMain(URLClassLoader loader, String main) {
+        try {
+            Class<?> type = Class.forName(main, true, loader);
+            if (!Plugin.class.isAssignableFrom(type) || type.isInterface() || Modifier.isAbstract(type.getModifiers()))
+                throw new IllegalArgumentException("plugin.yml main must implement Atrium Plugin: " + main);
+            return (Plugin) type.getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalArgumentException("Unable to instantiate plugin main: " + main, failure);
+        }
     }
 
     /** Releases plugin class loaders after PluginManager.disableAll(). */

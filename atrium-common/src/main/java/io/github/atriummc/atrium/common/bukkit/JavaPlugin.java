@@ -19,6 +19,7 @@ public abstract class JavaPlugin implements Plugin {
     private Logger logger;
     private PluginManager pluginManager;
     private Scheduler scheduler;
+    private volatile boolean enabled;
     private final io.github.atriummc.atrium.common.scheduler.Scheduler schedulerBackend = new io.github.atriummc.atrium.common.scheduler.Scheduler();
     private final Map<String, PluginCommand> commands = new ConcurrentHashMap<>();
 
@@ -30,6 +31,7 @@ public abstract class JavaPlugin implements Plugin {
     }
 
     @Override public final String name() { return description.name(); }
+    @Override public boolean isEnabled() { return enabled; }
     @Override public final PluginDescription description() { return description; }
     public final File getDataFolder() { return dataFolder; }
     public final Logger getLogger() { return logger; }
@@ -52,6 +54,8 @@ public abstract class JavaPlugin implements Plugin {
         logger = Logger.getLogger(descriptor.name());
         pluginManager = manager;
     }
+
+    final void markEnabled(boolean value) { enabled = value; }
 
     /** Called by Atrium's manager immediately before onDisable. */
     final void shutdownScheduler() {

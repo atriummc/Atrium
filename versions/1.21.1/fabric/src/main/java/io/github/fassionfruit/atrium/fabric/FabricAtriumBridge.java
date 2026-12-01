@@ -6,6 +6,12 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.github.atriummc.atrium.common.bukkit.AtriumEvent;
 import io.github.atriummc.atrium.common.bukkit.EventBus;
+import io.github.atriummc.atrium.common.event.entity.EntitySpawnEvent;
+import io.github.atriummc.atrium.common.event.player.AsyncPlayerChatEvent;
+import io.github.atriummc.atrium.common.event.player.PlayerJoinEvent;
+import io.github.atriummc.atrium.common.event.player.PlayerQuitEvent;
+import io.github.atriummc.atrium.common.event.world.WorldLoadEvent;
+import io.github.atriummc.atrium.common.event.world.WorldUnloadEvent;
 import io.github.atriummc.atrium.common.command.CommandResult;
 import io.github.atriummc.atrium.common.command.CommandSender;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -39,19 +45,22 @@ public final class FabricAtriumBridge {
     }
 
     public void registerCallbacks() {
-        // CommandRegistrationCallback currently resolves an unavailable
-        // intermediary class in the 1.21.1 runtime. Keep command registration
-        // opt-in until that mapping is corrected; gameplay callbacks below are
-        // independent and safe to register during bootstrap.
-        // Player/network callbacks are intentionally isolated until the exact
-        // 1.21.1 intermediary network-handler name is selected. Resolving the
-        // old ServerPlayNetworkHandler descriptor during bootstrap crashes the
-        // server, so these are registered by the mapping-specific adapter in a
-        // later compatibility pass.
-        // World/entity callbacks are kept out of bootstrap as well: the
-        // current runtime exposes different intermediary names for ServerWorld
-        // and related callback descriptors. The adapters are present and will
-        // be enabled once the 1.21.1 mapping set is pinned consistently.
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            dispatch(new PlayerJoinEvent(new FabricPlayerAdapter(handler.player)));
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            dispatch(new PlayerQuitEvent(new FabricPlayerAdapter(handler.player)));
+        });
+        ServerMessageEvents.ALLOW_CHAT_MESSAGE.register((message, player, parameters) -> {
+            AsyncPlayerChatEvent event = new AsyncPlayerChatEvent(
+                    new FabricPlayerAdapter(player), message.getContent().getString());
+            dispatch(event);
+            return !event.cancelled();
+        });
+        ServerWorldEvents.LOAD.register((server, world) -> dispatch(FabricWorldAdapter.loadEvent(world)));
+        ServerWorldEvents.UNLOAD.register((server, world) -> dispatch(FabricWorldAdapter.unloadEvent(world)));
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
+                dispatch(new EntitySpawnEvent(new FabricEntityAdapter(entity, world))));
     }
 
     private void register(CommandDispatcher<ServerCommandSource> dispatcher) {

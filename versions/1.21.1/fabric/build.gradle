@@ -59,8 +59,11 @@ jar {
 }
 
 tasks.register('copyArtifactToWorkspaceTarget', Copy) {
-    dependsOn tasks.named('jar')
-    from tasks.named('jar')
+    // The server runtime uses intermediary names. Copy the remapped production
+    // jar; copying the plain Yarn-named jar makes bootstrap callbacks fail with
+    // NoClassDefFoundError for classes such as ServerPlayNetworkHandler.
+    dependsOn tasks.named('remapJar')
+    from tasks.named('remapJar')
     into file("../../../target/${project.minecraft_version}/fabric")
 }
 
