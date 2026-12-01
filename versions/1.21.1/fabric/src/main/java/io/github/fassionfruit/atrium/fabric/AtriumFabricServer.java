@@ -22,7 +22,6 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         var platform = new AtriumPlatform(AtriumPlatform.Loader.FABRIC, "1.21.1");
-        bridge.registerCommands();
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             lifecycle.start();
             bridge.dispatch(new FabricServerStartedEvent(server));

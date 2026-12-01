@@ -50,7 +50,9 @@ tasks.named('runServer') {
 }
 
 jar {
-    from({ configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }) {
+    // Ship Atrium and the loader-neutral common classes only. Minecraft,
+    // Fabric Loader, and Fabric API are supplied by the server runtime.
+    from({ fileTree(dir: '../../../atrium-common/build/libs', include: ['atrium-common-*.jar'], exclude: ['*-sources.jar']).collect { zipTree(it) } }) {
         exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

@@ -2,12 +2,15 @@
 param(
     [ValidateSet('fabric','neoforge','all')][string] $Loader = 'all',
     [int] $TimeoutSeconds = 120,
-    [string] $JavaHome = "D:\커스텀 버킷\AtriumMC\.tools\jdk21-extract\jdk-21.0.13.1+2",
+    [string] $JavaHome = '',
     [switch] $Install,
     [switch] $KeepServerDirs
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$workspaceRoot = Split-Path $root -Parent
+$jdkCandidates = @((Join-Path $workspaceRoot '.tools\jdk21-extract\jdk-21.0.13.1+2'), (Join-Path $workspaceRoot '.tools\jdk21'), (Join-Path $workspaceRoot '.tools\jdk25'))
+if ([string]::IsNullOrWhiteSpace($JavaHome)) { $JavaHome = $jdkCandidates | Where-Object { Test-Path (Join-Path $_ 'bin\javac.exe') } | Select-Object -First 1 }
 $loaders = if ($Loader -eq 'all') { @('fabric','neoforge') } else { @($Loader) }
 $common = Get-ChildItem (Join-Path $root 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -47,10 +50,12 @@ foreach ($name in $loaders) {
     $err = Join-Path $dir 'server.err.log'
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $dir 'plugins') | Out-Null
-    $pluginJavaHome = if ($name -eq 'neoforge') { 'D:\커스텀 버킷\AtriumMC\.tools\jdk25' } else { $JavaHome }
+    $pluginJavaHome = $JavaHome
     New-SamplePlugin (Join-Path $dir 'plugins') $pluginJavaHome
     'eula=true' | Set-Content -LiteralPath (Join-Path $dir 'eula.txt') -Encoding ascii
-    $args = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$run,'-ServerDir',$dir,'-AcceptEula')
+    # Start-Process flattens ArgumentList on Windows; quote paths so spaces and
+    # non-ASCII workspace names remain a single argument.
+    $args = @('-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $run + '"'),'-ServerDir',('"' + $dir + '"'),'-JavaHome',('"' + $pluginJavaHome + '"'),'-AcceptEula')
     if ($Install) { $args += '-Install' }
     Write-Host "Starting $name smoke server..."
     $p = Start-Process -FilePath 'powershell.exe' -WorkingDirectory $dir -ArgumentList $args -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
@@ -68,7 +73,7 @@ foreach ($name in $loaders) {
         if (-not $started) { throw "$name server did not reach a started state. Logs: $out and $err" }
         Write-Host "Passed $name boot smoke test."
     } finally {
-        if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+        if (-not $p.HasExited) { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null }
         if (-not $KeepServerDirs) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
