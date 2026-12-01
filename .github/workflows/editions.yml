@@ -7,7 +7,9 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    # The repository build tooling intentionally uses PowerShell and
+    # gradlew.bat, so validate it on the same platform as local builds.
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,6 +19,9 @@ jobs:
             21
             25
           cache: gradle
+      - name: Validate PowerShell verification scripts
+        shell: pwsh
+        run: ./scripts/verify-1211-ci.ps1 -ValidateScripts -ScriptsOnly
       - name: Build and test shared API
         run: ./gradlew :atrium-common:test :atrium-common:jar --no-daemon --stacktrace
       - name: Build Fabric and NeoForge editions
@@ -28,3 +33,7 @@ jobs:
       - name: Verify edition tasks and runtime wiring
         shell: pwsh
         run: ./scripts/test-editions.ps1
+      - name: Boot Fabric and NeoForge smoke servers
+        shell: pwsh
+        timeout-minutes: 15
+        run: ./scripts/smoke-servers-1211.ps1 -Loader all -Install -TimeoutSeconds 180

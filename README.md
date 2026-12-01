@@ -95,7 +95,14 @@ NeoForge installers from their official Maven repositories:
 
 The ZIP files are written to `target/1.21.1/packages`. Every package contains
 `mods`, `config`, `plugins`, and `world`; the Atrium JAR is placed in `mods`.
-Without `-IncludeServerRuntime`, the ZIP is a portable Atrium module package
-and the loader server must be installed separately with the run scripts.
+Fabric packages also include Fabric API. Every package includes `start.ps1` and
+`start.bat`; set `eula=true` in `eula.txt` before starting. `ATRIUM_MEMORY`
+can be set to a value such as `4G` to control the heap size.
+
+Without `-IncludeServerRuntime`, the ZIP contains the Atrium module, Fabric API
+where applicable, configuration folders, and launch scripts; install the
+matching loader server separately. With `-IncludeServerRuntime`, the generated
+loader runtime, libraries, loader metadata, mods, and launch scripts are
+included so the extracted directory can be started directly.
 
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.

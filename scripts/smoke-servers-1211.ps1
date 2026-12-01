@@ -9,8 +9,37 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $workspaceRoot = Split-Path $root -Parent
-$jdkCandidates = @((Join-Path $workspaceRoot '.tools\jdk21-extract\jdk-21.0.13.1+2'), (Join-Path $workspaceRoot '.tools\jdk21'), (Join-Path $workspaceRoot '.tools\jdk25'))
-if ([string]::IsNullOrWhiteSpace($JavaHome)) { $JavaHome = $jdkCandidates | Where-Object { Test-Path (Join-Path $_ 'bin\javac.exe') } | Select-Object -First 1 }
+function Resolve-JavaHome([string] $requested) {
+    $candidates = @()
+    if (-not [string]::IsNullOrWhiteSpace($requested)) { $candidates += $requested }
+    # Fabric 1.21.1 must run on Java 21.  Java 25 produces class-file major
+    # version 69, which the bundled Mixin toolchain cannot transform reliably.
+    $candidates += @(
+        (Join-Path $workspaceRoot '.tools\jdk21'),
+        (Join-Path $workspaceRoot '.tools\jdk21-extract\jdk-21.0.13.1+2'),
+        (Join-Path $workspaceRoot '.tools\jdk25')
+    )
+    if (-not [string]::IsNullOrWhiteSpace($env:JAVA_HOME)) { $candidates += $env:JAVA_HOME }
+    $tools = Join-Path $workspaceRoot '.tools'
+    if (Test-Path -LiteralPath $tools) {
+        $candidates += Get-ChildItem -LiteralPath $tools -Directory -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName 'bin\javac.exe') } |
+            Select-Object -ExpandProperty FullName
+    }
+    foreach ($candidate in ($candidates | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Unique)) {
+        $resolved = $candidate
+        if (Test-Path -LiteralPath $candidate) { $resolved = (Resolve-Path -LiteralPath $candidate).Path }
+        if (Test-Path -LiteralPath (Join-Path $resolved 'bin\javac.exe')) { return $resolved }
+    }
+    $pathJava = Get-Command java.exe -ErrorAction SilentlyContinue
+    if ($pathJava) {
+        $path = $pathJava.Source
+        if ([string]::IsNullOrWhiteSpace($path)) { $path = $pathJava.Path }
+        return (Split-Path (Split-Path $path -Parent) -Parent)
+    }
+    throw 'JDK tools not found. Pass -JavaHome, set JAVA_HOME, or install a JDK under .tools.'
+}
+$JavaHome = Resolve-JavaHome $JavaHome
 $loaders = if ($Loader -eq 'all') { @('fabric','neoforge') } else { @($Loader) }
 $common = Get-ChildItem (Join-Path $root 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -66,14 +95,18 @@ foreach ($name in $loaders) {
             Start-Sleep -Seconds 2
             $text = ((Get-Content $out -Raw -ErrorAction SilentlyContinue) + (Get-Content $err -Raw -ErrorAction SilentlyContinue))
             if ($text -match 'Done \(|Server started|Started Atrium') {
-                if ($text -notmatch 'AtriumSmokePlugin.*enabled') { throw "$name server started but the sample plugin was not enabled. Logs: $out and $err" }
-                $started = $true; break
+                $started = $true
+                if ($text -match 'AtriumSmokePlugin.*enabled') { break }
             }
         }
         if (-not $started) { throw "$name server did not reach a started state. Logs: $out and $err" }
+        $text = ((Get-Content $out -Raw -ErrorAction SilentlyContinue) + (Get-Content $err -Raw -ErrorAction SilentlyContinue))
+        if ($text -notmatch 'AtriumSmokePlugin.*enabled') { throw "$name server started but the sample plugin was not enabled. Logs: $out and $err" }
         Write-Host "Passed $name boot smoke test."
     } finally {
         if (-not $p.HasExited) { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null }
+        try { $p.WaitForExit(15000) } catch { }
+        if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
         if (-not $KeepServerDirs) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }

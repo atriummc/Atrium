@@ -2,7 +2,7 @@
 param(
     [string] $Version = '1.21.1',
     [string] $OutputRoot = '',
-    [string] $JavaHome = "D:\커스텀 버킷\AtriumMC\.tools\jdk21-extract\jdk-21.0.13.1+2",
+    [string] $JavaHome = '',
     [switch] $InstallLoader,
     [switch] $IncludeServerRuntime
 )
@@ -32,13 +32,38 @@ foreach ($edition in $editionDefinitions) {
     foreach ($directory in @('config', 'plugins', 'world')) {
         New-Item -ItemType File -Force -Path (Join-Path $package "$directory\.gitkeep") | Out-Null
     }
-    Copy-Item -LiteralPath $source -Destination (Join-Path $package "mods\$($edition.Artifact)") -Force
-
     if ($IncludeServerRuntime) {
         if (-not (Test-Path -LiteralPath $serverDir)) { throw "Missing server runtime: $serverDir. Use -InstallLoader or install it first." }
-        Get-ChildItem -LiteralPath $serverDir -Force | Where-Object { $_.Name -notin @('mods', 'config', 'plugins', 'world') } |
+        Get-ChildItem -LiteralPath $serverDir -Force | Where-Object { $_.Name -notin @('config', 'plugins', 'world') } |
             Copy-Item -Destination $package -Recurse -Force
     }
+
+    Copy-Item -LiteralPath $source -Destination (Join-Path $package "mods\$($edition.Artifact)") -Force
+    if ($edition.Loader -eq 'fabric') {
+        $fabricApi = Get-ChildItem -LiteralPath (Join-Path $package 'mods') -Filter 'fabric-api-*.jar' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $fabricApi) {
+            $fabricApiVersion = '0.116.18+1.21.1'
+            $fabricApi = Join-Path $package "mods\fabric-api-$fabricApiVersion.jar"
+            Invoke-WebRequest "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$fabricApiVersion/fabric-api-$fabricApiVersion.jar" -OutFile $fabricApi
+        }
+    }
+
+    $startPs1 = @"
+`$ErrorActionPreference = 'Stop'
+`$java = if (`$env:JAVA_HOME) { Join-Path `$env:JAVA_HOME 'bin\java.exe' } else { (Get-Command java.exe -ErrorAction Stop).Source }
+if (-not (Test-Path -LiteralPath `$java)) { throw 'Java 21+ is required. Set JAVA_HOME or add java.exe to PATH.' }
+if (-not (Test-Path -LiteralPath 'eula.txt')) { 'eula=false' | Set-Content -Encoding ascii eula.txt }
+if ((Get-Content -Raw eula.txt) -notmatch '(?m)^eula=true\s*$') { Write-Error 'Accept the Minecraft EULA by changing eula=false to eula=true in eula.txt.'; exit 1 }
+`$memory = if (`$env:ATRIUM_MEMORY) { `$env:ATRIUM_MEMORY } else { '2G' }
+`$args = @('-Xms' + `$memory, '-Xmx' + `$memory)
+if ('$($edition.Loader)' -eq 'fabric') { `$args += @('-jar', 'fabric-server-launch.jar', 'nogui') }
+else { `$args += @('@user_jvm_args.txt', '@libraries/net/neoforged/neoforge/21.1.268/win_args.txt', 'nogui') }
+& `$java @args
+exit `$LASTEXITCODE
+"@
+    Set-Content -LiteralPath (Join-Path $package 'start.ps1') -Value $startPs1 -Encoding UTF8
+    $startBat = "@echo off`r`nsetlocal`r`nwhere powershell >nul 2>nul || (echo PowerShell is required.& exit /b 1)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0start.ps1`"`r`nexit /b %ERRORLEVEL%`r`n"
+    Set-Content -LiteralPath (Join-Path $package 'start.bat') -Value $startBat -Encoding ASCII
 
     $manifest = [ordered]@{
         name = 'AtriumMC'
@@ -48,7 +73,9 @@ foreach ($edition in $editionDefinitions) {
         artifact = $edition.Artifact
         java = 21
         runtime = [bool]$IncludeServerRuntime
-        note = if ($IncludeServerRuntime) { 'Includes the installed loader server runtime.' } else { 'Contains the Atrium loader module; install the matching loader server separately.' }
+        fabricApi = if ($edition.Loader -eq 'fabric') { '0.116.18+1.21.1' } else { $null }
+        start = 'start.ps1 / start.bat'
+        note = if ($IncludeServerRuntime) { 'Includes the installed loader server runtime and launch scripts.' } else { 'Contains the Atrium loader module, Fabric API when applicable, and launch scripts; install the matching loader server separately.' }
     }
     $manifest | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $package 'atrium-manifest.json') -Encoding UTF8
     @('# EULA is intentionally not accepted by this package.', 'eula=false') | Set-Content -LiteralPath (Join-Path $package 'eula.txt') -Encoding UTF8

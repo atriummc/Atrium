@@ -35,7 +35,7 @@ if ($Loader -eq 'fabric') {
     $fabricApiVersion = '0.116.18+1.21.1'
     $fabricApi = Join-Path $ServerDir "mods\fabric-api-$fabricApiVersion.jar"
     New-Item -ItemType Directory -Force (Split-Path $fabricApi -Parent) | Out-Null
-    if (-not (Test-Path -LiteralPath $fabricApi)) {
+    if ($Force -or -not (Test-Path -LiteralPath $fabricApi)) {
         Invoke-WebRequest "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/$fabricApiVersion/fabric-api-$fabricApiVersion.jar" -OutFile $fabricApi
     }
 } else {

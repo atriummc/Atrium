@@ -10,6 +10,8 @@ public final class PluginManager {
         PluginDescription descriptor = plugin.description();
         if (plugins.containsKey(descriptor.name())) throw new IllegalArgumentException("Duplicate plugin: " + descriptor.name());
         for (String dependency : descriptor.depend()) if (!isEnabled(dependency)) throw new IllegalStateException("Missing dependency: " + dependency);
+        if (plugin instanceof JavaPlugin javaPlugin)
+            javaPlugin.initialize(descriptor, new java.io.File("plugins", descriptor.name()), this);
         plugins.put(descriptor.name(), plugin); states.put(descriptor.name(), State.ENABLING);
         try { plugin.onEnable(); states.put(descriptor.name(), State.ENABLED); }
         catch (RuntimeException failure) { plugins.remove(descriptor.name()); states.remove(descriptor.name()); throw failure; }
@@ -41,7 +43,10 @@ public final class PluginManager {
         var plugin = plugins.remove(name);
         if (plugin == null) return;
         states.put(name, State.DISABLING);
-        try { plugin.onDisable(); } finally { states.put(name, State.DISABLED); }
+        try { plugin.onDisable(); } finally {
+            if (plugin instanceof JavaPlugin javaPlugin) javaPlugin.shutdownScheduler();
+            states.put(name, State.DISABLED);
+        }
     }
 
     public synchronized Optional<Plugin> plugin(String name) { return Optional.ofNullable(plugins.get(name)); }

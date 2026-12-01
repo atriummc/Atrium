@@ -6,6 +6,6 @@ import java.util.UUID;
 public interface Player extends LivingEntity {
     String name();
     void sendMessage(String message);
-    boolean hasPermission(String permission);
+    default boolean hasPermission(String permission) { return false; }
     default UUID uniqueId() { return id(); }
 }

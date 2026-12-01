@@ -8,11 +8,13 @@ import java.util.UUID;
 /** Common world contract implemented by Fabric and NeoForge adapters. */
 public interface World {
     WorldKey key();
-    String name();
+    default String name() { return key().toString(); }
     long gameTime();
     BlockState blockAt(BlockPos position);
     boolean setBlock(BlockPos position, BlockState state);
-    Collection<? extends Entity> entities();
-    Optional<? extends Entity> entity(UUID id);
-    default boolean isChunkLoaded(int chunkX, int chunkZ) { return true; }
+    default Collection<? extends Entity> entities() { return java.util.List.of(); }
+    default Optional<? extends Entity> entity(UUID id) {
+        return id == null ? Optional.empty() : entities().stream().filter(entity -> id.equals(entity.id())).findFirst();
+    }
+    default boolean isChunkLoaded(int chunkX, int chunkZ) { return false; }
 }

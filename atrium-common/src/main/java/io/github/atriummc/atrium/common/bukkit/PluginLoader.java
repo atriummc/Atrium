@@ -6,6 +6,7 @@ import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
@@ -28,8 +29,15 @@ public final class PluginLoader {
                 try {
                     if (loader.getResource(SERVICE) == null) { loader.close(); continue; }
                     PluginDescription descriptor = readDescription(loader);
-                    ServiceLoader.load(Plugin.class, loader).forEach(plugin ->
-                            loaded.add(descriptor == null ? plugin : new DescribedPlugin(plugin, descriptor)));
+                    ServiceLoader.load(Plugin.class, loader).forEach(plugin -> {
+                        PluginDescription effective = descriptor == null ? plugin.description() : descriptor;
+                        if (plugin instanceof JavaPlugin javaPlugin)
+                            javaPlugin.initialize(effective, pluginsDirectory.resolve(effective.name()).toFile(), null);
+                        // JavaPlugin already owns the descriptor and runtime context;
+                        // wrapping it would hide that context from the plugin instance.
+                        loaded.add(plugin instanceof JavaPlugin || descriptor == null
+                                ? plugin : new DescribedPlugin(plugin, descriptor));
+                    });
                     classLoaders.add(loader);
                 } catch (RuntimeException | IOException failure) {
                     loader.close();
@@ -54,12 +62,30 @@ public final class PluginLoader {
         try (InputStream input = loader.getResourceAsStream("plugin.yml")) {
             if (input == null) return null;
             Properties values = new Properties();
-            // Minimal YAML subset: scalar fields and comma/list-style dependency values.
+            Map<String, String> commands = new LinkedHashMap<>();
+            Map<String, String> permissions = new LinkedHashMap<>();
+            String section = null;
+            String entry = null;
             for (String line : new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\\R")) {
+                if (line.trim().isEmpty() || line.trim().startsWith("#")) continue;
+                int indent = leadingSpaces(line);
                 String trimmed = line.trim();
-                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
                 int colon = trimmed.indexOf(':');
-                if (colon > 0) values.setProperty(trimmed.substring(0, colon).trim(), trimmed.substring(colon + 1).trim());
+                if (colon <= 0) continue;
+                String key = scalar(trimmed.substring(0, colon));
+                String value = trimmed.substring(colon + 1).trim();
+                if (indent == 0) {
+                    section = key.equals("commands") || key.equals("permissions") ? key : null;
+                    entry = null;
+                    if (section == null) values.setProperty(key, value);
+                } else if (section != null) {
+                    if (indent <= 2) {
+                        entry = key;
+                        if (!value.isEmpty()) map(section, commands, permissions, entry, scalar(value));
+                    } else if (entry != null && key.equals("description")) {
+                        map(section, commands, permissions, entry, scalar(value));
+                    }
+                }
             }
             String name = values.getProperty("name");
             String version = values.getProperty("version", "0.0.0");
@@ -70,8 +96,19 @@ public final class PluginLoader {
                     list(values.getProperty("authors", values.getProperty("author"))),
                     scalar(values.getProperty("website")), scalar(values.getProperty("description")),
                     scalar(values.getProperty("prefix")), scalar(values.getProperty("api-version")),
-                    load(values.getProperty("load")), Map.of(), Map.of());
+                    load(values.getProperty("load")), commands, permissions);
         }
+    }
+
+    private static int leadingSpaces(String line) {
+        int count = 0;
+        while (count < line.length() && line.charAt(count) == ' ') count++;
+        return count;
+    }
+
+    private static void map(String section, Map<String, String> commands,
+                            Map<String, String> permissions, String key, String value) {
+        ("commands".equals(section) ? commands : permissions).put(key, value == null ? "" : value);
     }
 
     private static String scalar(String value) {

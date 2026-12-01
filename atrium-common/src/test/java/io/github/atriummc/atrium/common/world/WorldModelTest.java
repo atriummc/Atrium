@@ -16,4 +16,22 @@ class WorldModelTest {
         assertEquals("x", state.property("axis"));
         assertThrows(UnsupportedOperationException.class, () -> state.properties().put("x", "y"));
     }
+
+    @Test void vectorOperationsRejectMissingOperands() {
+        assertThrows(NullPointerException.class, () -> Vector3.ZERO.add(null));
+        assertThrows(NullPointerException.class, () -> Vector3.ZERO.subtract(null));
+    }
+
+    @Test void worldDefaultsAreSafeAndConservative() {
+        World world = new World() {
+            public WorldKey key() { return WorldKey.parse("minecraft:overworld"); }
+            public long gameTime() { return 0; }
+            public BlockState blockAt(BlockPos position) { return new BlockState("minecraft:air"); }
+            public boolean setBlock(BlockPos position, BlockState state) { return false; }
+        };
+        assertEquals("minecraft:overworld", world.name());
+        assertTrue(world.entities().isEmpty());
+        assertTrue(world.entity(null).isEmpty());
+        assertFalse(world.isChunkLoaded(0, 0));
+    }
 }

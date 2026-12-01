@@ -1,11 +1,30 @@
 [CmdletBinding()]
 param(
     [string] $Version = '1.21.1',
-    [switch] $RunCommonTests
+    [switch] $RunCommonTests,
+    [switch] $ValidateScripts,
+    [switch] $ScriptsOnly
 )
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+
+if ($ValidateScripts) {
+    $scripts = @(
+        'build-all.ps1', 'install-loader-1211.ps1', 'run-fabric-1211.ps1',
+        'run-neoforge-1211.ps1', 'smoke-servers-1211.ps1', 'test-editions.ps1',
+        'verify-editions.ps1', 'verify-1211-ci.ps1'
+    )
+    foreach ($name in $scripts) {
+        $path = Join-Path $PSScriptRoot $name
+        $errors = $null
+        $tokens = $null
+        [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
+        if ($errors.Count -gt 0) { throw "PowerShell syntax errors in ${name}: $($errors -join '; ')" }
+    }
+    Write-Host "Verified PowerShell scripts: $($scripts.Count)"
+    if ($ScriptsOnly) { return }
+}
 
 if ($RunCommonTests) {
     Push-Location $root
@@ -25,6 +44,20 @@ foreach ($class in @(
 )) {
     $path = Join-Path $commonClasses $class
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing common API class: $class" }
+}
+
+$commonJar = Get-ChildItem -LiteralPath (Join-Path $root 'atrium-common\build\libs') -Filter 'atrium-common-*.jar' -File -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $commonJar) { throw 'Missing atrium-common JAR.' }
+$commonEntries = & jar tf $commonJar.FullName
+if ($LASTEXITCODE -ne 0) { throw "Cannot read common JAR: $($commonJar.FullName)" }
+foreach ($entry in @(
+    'io/github/atriummc/atrium/common/Lifecycle.class',
+    'io/github/atriummc/atrium/common/bukkit/PluginLoader.class',
+    'io/github/atriummc/atrium/common/command/CommandDispatcher.class',
+    'io/github/atriummc/atrium/common/scheduler/Scheduler.class'
+)) {
+    if ($commonEntries -notcontains $entry) { throw "Missing $entry in $($commonJar.Name)" }
 }
 
 $expected = @{

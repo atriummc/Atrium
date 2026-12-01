@@ -21,6 +21,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@link #close()}.</p>
  */
 public final class Scheduler implements AutoCloseable {
+    /** Bukkit's scheduler tick length. One Minecraft tick is 50 milliseconds. */
+    private static final Duration TICK = Duration.ofMillis(50);
     private final ScheduledExecutorService synchronous;
     private final ScheduledExecutorService asynchronous;
     private final Set<Task> tasks = ConcurrentHashMap.newKeySet();
@@ -39,6 +41,19 @@ public final class Scheduler implements AutoCloseable {
 
     public Task run(Runnable action) { return runLater(action, Duration.ZERO); }
 
+    /** Bukkit-compatible alias for a synchronous task scheduled for the next tick. */
+    public Task runTask(Runnable action) { return runTaskLater(action, 0L); }
+
+    /** Bukkit-compatible synchronous delayed task. Delays are measured in ticks. */
+    public Task runTaskLater(Runnable action, long delay) {
+        return runLater(action, ticks(delay, "delay"));
+    }
+
+    /** Bukkit-compatible synchronous repeating task. Delays and periods are measured in ticks. */
+    public Task runTaskTimer(Runnable action, long delay, long period) {
+        return runRepeating(action, ticks(delay, "delay"), ticks(period, "period"));
+    }
+
     public Task runLater(Runnable action, Duration delay) {
         return schedule(action, delay, null, false);
     }
@@ -48,6 +63,21 @@ public final class Scheduler implements AutoCloseable {
     }
 
     public Task runAsync(Runnable action) { return runAsyncLater(action, Duration.ZERO); }
+
+    /** Bukkit-compatible alias for an asynchronous task scheduled for the next tick. */
+    public Task runTaskAsynchronously(Runnable action) {
+        return runTaskLaterAsynchronously(action, 0L);
+    }
+
+    /** Bukkit-compatible asynchronous delayed task. Delays are measured in ticks. */
+    public Task runTaskLaterAsynchronously(Runnable action, long delay) {
+        return runAsyncLater(action, ticks(delay, "delay"));
+    }
+
+    /** Bukkit-compatible asynchronous repeating task. Delays and periods are measured in ticks. */
+    public Task runTaskTimerAsynchronously(Runnable action, long delay, long period) {
+        return runAsyncRepeating(action, ticks(delay, "delay"), ticks(period, "period"));
+    }
 
     public Task runAsyncLater(Runnable action, Duration delay) {
         return schedule(action, delay, null, true);
@@ -67,9 +97,10 @@ public final class Scheduler implements AutoCloseable {
         tasks.add(task);
         ScheduledExecutorService executor = async ? asynchronous : synchronous;
         try {
+            long delayNanos = nanos(delay, "delay");
             ScheduledFuture<?> future = period == null
-                    ? executor.schedule(task, delay.toNanos(), TimeUnit.NANOSECONDS)
-                    : executor.scheduleAtFixedRate(task, delay.toNanos(), period.toNanos(), TimeUnit.NANOSECONDS);
+                    ? executor.schedule(task, delayNanos, TimeUnit.NANOSECONDS)
+                    : executor.scheduleAtFixedRate(task, delayNanos, nanos(period, "period"), TimeUnit.NANOSECONDS);
             task.future = future;
             return task;
         } catch (RuntimeException failure) {
@@ -84,6 +115,23 @@ public final class Scheduler implements AutoCloseable {
 
     private static void requirePositive(Duration value, String name) {
         if (value.isZero() || value.isNegative()) throw new IllegalArgumentException(name + " must be positive");
+    }
+
+    private static long nanos(Duration value, String name) {
+        try {
+            return value.toNanos();
+        } catch (ArithmeticException overflow) {
+            throw new IllegalArgumentException(name + " is too large", overflow);
+        }
+    }
+
+    private static Duration ticks(long ticks, String name) {
+        if (ticks < 0) throw new IllegalArgumentException(name + " cannot be negative");
+        try {
+            return TICK.multipliedBy(ticks);
+        } catch (ArithmeticException overflow) {
+            throw new IllegalArgumentException(name + " is too large", overflow);
+        }
     }
 
     private static ThreadFactory newNamedFactory(String prefix) {

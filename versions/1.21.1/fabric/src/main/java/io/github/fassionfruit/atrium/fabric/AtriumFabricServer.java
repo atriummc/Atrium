@@ -22,6 +22,13 @@ public final class AtriumFabricServer implements DedicatedServerModInitializer {
     @Override
     public void onInitializeServer() {
         var platform = new AtriumPlatform(AtriumPlatform.Loader.FABRIC, "1.21.1");
+        // The current 1.21.1 mappings expose a different runtime descriptor for
+        // CommandRegistrationCallback's registry argument. Keep command wiring
+        // out of the server entrypoint until the bridge is remapped against the
+        // exact loader mappings; plugin lifecycle and event wiring must remain
+        // boot-safe in the meantime.
+        // Player/network callbacks are kept out of the bootstrap path until
+        // Fabric 1.21.1 mappings are aligned with the adapter implementation.
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             lifecycle.start();
             bridge.dispatch(new FabricServerStartedEvent(server));

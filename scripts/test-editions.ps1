@@ -19,7 +19,7 @@ foreach ($loader in @('fabric', 'neoforge')) {
     if (-not (Test-Path $wrapper)) { throw "Missing wrapper: $wrapper" }
 
     $tasks = & $wrapper -p $project tasks --all --no-daemon 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0 -or $tasks -notmatch '(?m)^runServer\s') {
+    if ($LASTEXITCODE -ne 0 -or $tasks -notmatch '(?im)^\s*runServer\s') {
         throw "$loader does not expose a runServer task."
     }
 
