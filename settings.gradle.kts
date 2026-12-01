@@ -7,6 +7,10 @@ pluginManagement {
         maven("https://maven.neoforged.net/releases")
         maven("https://maven.fabricmc.net/")
     }
+    plugins {
+        id("fabric-loom") version providers.gradleProperty("loom_version").get()
+        id("net.neoforged.moddev") version providers.gradleProperty("moddevgradle_version").get()
+    }
 }
 
 plugins {

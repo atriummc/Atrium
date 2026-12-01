@@ -1,5 +1,5 @@
 plugins {
-    id("net.neoforged.moddev") version "${moddevgradle_version}"
+    id("net.neoforged.moddev")
     id("maven-publish")
 }
 
