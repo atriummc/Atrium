@@ -4,6 +4,12 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://maven.neoforged.net/releases")
+        maven("https://maven.fabricmc.net/")
+    }
+    plugins {
+        id("fabric-loom") version providers.gradleProperty("loom_version").get()
+        id("net.neoforged.moddev") version providers.gradleProperty("moddevgradle_version").get()
     }
 }
 
@@ -33,6 +39,12 @@ if (!file(".git").exists()) {
 
 rootProject.name = "atrium"
 for (name in listOf("atrium-common", "atrium-api", "atrium-server", "atrium-checkstyle")) {
+    val projName = name.lowercase(Locale.ENGLISH)
+    include(projName)
+    findProject(":$projName")!!.projectDir = file(name)
+}
+
+for (name in listOf("atrium-fabric", "atrium-neoforge")) {
     val projName = name.lowercase(Locale.ENGLISH)
     include(projName)
     findProject(":$projName")!!.projectDir = file(name)
