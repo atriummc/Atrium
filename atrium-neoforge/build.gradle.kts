@@ -69,17 +69,18 @@ tasks.register<Copy>("copyArtifactToWorkspaceTarget") {
     into(file("../target/${project.property("minecraft_version")}/neoforge"))
 }
 
+var javaVersion = project.property("java_version").toString().toInt()
 java {
     toolchain {
         languageVersion.set(
-            JavaLanguageVersion.of(project.property("java_version").toString().toInt())
+            JavaLanguageVersion.of(javaVersion)
         )
     }
     withSourcesJar()
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(21)
+    options.release.set(javaVersion)
     options.encoding = "UTF-8"
 }
 

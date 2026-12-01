@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom")
+    id("net.fabricmc.fabric-loom")
     id("maven-publish")
 }
 
@@ -15,13 +15,9 @@ repositories {
 
 dependencies {
     minecraft("com.mojang:minecraft:${project.property("minecraft_version")}")
-    mappings("net.fabricmc:yarn:${project.property("yarn_mappings")}:v2")
-    modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_api_version")}")
+    implementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_api_version")}")
 
-    // The common module is built by the main Atrium build. Keep this edition
-    // independently runnable while accepting both the local snapshot name and
-    // a future released common artifact.
     implementation(
         fileTree("../atrium-common/build/libs") {
             include("atrium-common-*.jar")
@@ -43,8 +39,6 @@ tasks.processResources {
 }
 
 java {
-    // Minecraft 1.21.1 is supported on Java 21. Java 25 is also supported by
-    // this project when the launcher is run with JDK 25; bytecode remains 21.
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(25))
     }
@@ -52,7 +46,7 @@ java {
 }
 
 tasks.withType<JavaCompile>().configureEach {
-    options.release.set(21)
+    options.release.set(25)
     options.encoding = "UTF-8"
 }
 
@@ -68,8 +62,6 @@ tasks.named<JavaExec>("runServer") {
 }
 
 tasks.named<Jar>("jar") {
-    // Ship Atrium and the loader-neutral common classes only. Minecraft,
-    // Fabric Loader, and Fabric API are supplied by the server runtime.
     from(
         fileTree("../atrium-common/build/libs") {
             include("atrium-common-*.jar")
@@ -83,9 +75,6 @@ tasks.named<Jar>("jar") {
 }
 
 tasks.register<Copy>("copyArtifactToWorkspaceTarget") {
-    // The server runtime uses intermediary names. Copy the remapped production
-    // jar; copying the plain Yarn-named jar makes bootstrap callbacks fail with
-    // NoClassDefFoundError for classes such as ServerPlayNetworkHandler.
     dependsOn(tasks.named("remapJar"))
     from(tasks.named("remapJar"))
     into(file("../target/${project.property("minecraft_version")}/fabric"))
