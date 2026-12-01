@@ -1,5 +1,7 @@
 # AtriumMC
 
+<p align="center"><img src="assets/atrium.png" alt="logo" width="280"></p>
+
 AtriumMC is an Atrium-based Minecraft server distribution. The current build lane preserves the Paperweight upstream/patch workflow while exposing the renamed `atrium-api`, `atrium-server`, and `atrium-native` modules.
 
 ## Build
