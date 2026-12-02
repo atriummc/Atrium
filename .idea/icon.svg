@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Top-Left Ribbon: Luminous top-lit lavender deepening gently toward left cusp -->
+    <linearGradient id="grad-top-left" gradientUnits="userSpaceOnUse" x1="48" y1="274" x2="232" y2="78">
+      <stop offset="0%" stop-color="#926ffe"/>
+      <stop offset="30%" stop-color="#a88cfc"/>
+      <stop offset="68%" stop-color="#b49bfd"/>
+      <stop offset="100%" stop-color="#baa4fe"/>
+    </linearGradient>
+
+    <!-- Top-Right Ribbon: Rich royal violet -->
+    <linearGradient id="grad-top-right" gradientUnits="userSpaceOnUse" x1="464" y1="154" x2="262" y2="144">
+      <stop offset="0%" stop-color="#6140ef"/>
+      <stop offset="55%" stop-color="#6e4af2"/>
+      <stop offset="100%" stop-color="#7952f5"/>
+    </linearGradient>
+
+    <!-- Middle-Left Ribbon: Vibrant electric blue-violet to bright lavender -->
+    <linearGradient id="grad-middle-left" gradientUnits="userSpaceOnUse" x1="52" y1="362" x2="256" y2="254">
+      <stop offset="0%" stop-color="#5a37eb"/>
+      <stop offset="48%" stop-color="#7757f5"/>
+      <stop offset="100%" stop-color="#9a80fd"/>
+    </linearGradient>
+
+    <!-- Bottom-Left Recessed Shadow Facet: Deep indigo overhang shadow to rich violet -->
+    <linearGradient id="grad-bottom-left" gradientUnits="userSpaceOnUse" x1="184" y1="352" x2="256" y2="472">
+      <stop offset="0%" stop-color="#140b3e"/>
+      <stop offset="32%" stop-color="#1e135e"/>
+      <stop offset="68%" stop-color="#322195"/>
+      <stop offset="100%" stop-color="#4831cf"/>
+    </linearGradient>
+
+    <!-- Bottom-Right Ribbon: Vivid lavender-violet sweeping into luminous pale lavender -->
+    <linearGradient id="grad-bottom-right" gradientUnits="userSpaceOnUse" x1="256" y1="430" x2="466" y2="294">
+      <stop offset="0%" stop-color="#7f67fb"/>
+      <stop offset="45%" stop-color="#9e85fc"/>
+      <stop offset="85%" stop-color="#b49efe"/>
+      <stop offset="100%" stop-color="#b9a4ff"/>
+    </linearGradient>
+
+    <!-- Ambient occlusion crease inside the central pinched ribbon saddle -->
+    <radialGradient id="grad-saddle-ao" gradientUnits="userSpaceOnUse" cx="253" cy="315" r="28">
+      <stop offset="0%" stop-color="#4a32bc" stop-opacity="0.68"/>
+      <stop offset="46%" stop-color="#624ad2" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#7f67fb" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <path id="top-right" d="M 256.00,40.47 A 24.00,24.00 0 0 1 267.68,43.51 L 449.06,144.56 A 33.00,33.00 0 0 1 466.00,173.39 L 466.00,264.00 L 458.00,256.54 L 259.41,145.90 A 7.00,7.00 0 0 0 256.00,145.01 L 254.50,143.01 L 254.50,42.47 Z" fill="url(#grad-top-right)"/>
+  <path id="top-left" d="M 256.00,40.47 A 24.00,24.00 0 0 0 244.32,43.51 L 62.94,144.56 A 33.00,33.00 0 0 0 46.00,173.39 L 46.00,276.50 C 51.00,260.00 67.40,249.08 84.00,239.83 L 252.59,145.90 A 7.00,7.00 0 0 1 256.00,145.01 Z" fill="url(#grad-top-left)"/>
+  <path id="bottom-right" d="M 256.00,471.53 A 24.00,24.00 0 0 0 267.68,468.49 L 449.06,367.44 A 33.00,33.00 0 0 0 466.00,338.61 L 466.00,213.00 C 466.00,230.50 450.16,240.82 434.00,249.83 L 301.34,323.74 A 30.50,30.50 0 0 1 256.00,297.09 L 234.00,297.09 L 234.00,335.12 L 254.50,335.12 L 254.50,469.53 Z" fill="url(#grad-bottom-right)"/>
+  <path id="saddle-ao" d="M 234.00,297.09 L 256.00,297.09 A 30.50,30.50 0 0 0 301.34,323.74 L 301.34,371.12 L 234.00,371.12 Z" fill="url(#grad-saddle-ao)"/>
+  <path id="bottom-left-shadow" d="M 102.03,383.00 L 232.67,315.77 L 236.67,319.77 A 13.00,13.00 0 0 1 256.00,331.12 L 256.00,471.53 A 24.00,24.00 0 0 1 244.32,468.49 L 107.03,392.00 Z" fill="url(#grad-bottom-left)"/>
+  <path id="middle-left" d="M 256.00,202.00 L 57.81,312.42 A 23.00,23.00 0 0 0 46.00,332.51 L 46.00,376.65 A 29.00,29.00 0 0 0 89.11,401.98 L 245.73,314.72 A 20.00,20.00 0 0 0 256.00,297.25 Z" fill="url(#grad-middle-left)"/>
+</svg>

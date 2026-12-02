@@ -47,7 +47,6 @@ for (name in listOf("atrium-common", "atrium-fabric", "atrium-neoforge")) {
     include(projName)
     findProject(":$projName")!!.projectDir = file(name)
 }
-includeBuild("FassionFruit")
 
 optionalInclude("test-plugin")
 

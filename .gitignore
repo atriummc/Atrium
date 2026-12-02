@@ -4,8 +4,11 @@ build/
 !**/src/test/**/build/
 .kotlin
 
+!gradle/wrapper/gradle-wrapper.jar
+
 ### IntelliJ IDEA ###
 .idea/
+!.idea/icon.svg
 .openidea/
 *.iws
 *.iml
