@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.neoforge;
+package io.github.atriummc.atrium.neoforge;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;

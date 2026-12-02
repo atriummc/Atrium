@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.fabric;
+package io.github.atriummc.atrium.fabric;
 
 import io.github.atriummc.atrium.common.world.*;
 import net.minecraft.registry.Registries;

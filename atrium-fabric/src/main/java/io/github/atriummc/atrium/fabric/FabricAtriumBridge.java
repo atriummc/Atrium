@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.fabric;
+package io.github.atriummc.atrium.fabric;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;

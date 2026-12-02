@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.fabric;
+package io.github.atriummc.atrium.fabric;
 
 import io.github.atriummc.atrium.common.event.world.WorldLoadEvent;
 import io.github.atriummc.atrium.common.event.world.WorldUnloadEvent;

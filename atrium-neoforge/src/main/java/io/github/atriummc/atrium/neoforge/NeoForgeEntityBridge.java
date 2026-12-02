@@ -1,4 +1,4 @@
-package io.github.fassionfruit.atrium.neoforge;
+package io.github.atriummc.atrium.neoforge;
 
 import io.github.atriummc.atrium.common.bukkit.EventBus;
 import io.github.atriummc.atrium.common.entity.Entity;
