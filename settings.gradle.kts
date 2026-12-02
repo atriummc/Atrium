@@ -1,6 +1,8 @@
 import java.util.Locale
 
 pluginManagement {
+    includeBuild("FassionFruit/gradle-plugin")
+
     repositories {
         gradlePluginPortal()
         maven("https://repo.papermc.io/repository/maven-public/")
@@ -45,6 +47,7 @@ for (name in listOf("atrium-common", "atrium-fabric", "atrium-neoforge")) {
     include(projName)
     findProject(":$projName")!!.projectDir = file(name)
 }
+includeBuild("FassionFruit")
 
 optionalInclude("test-plugin")
 
@@ -61,5 +64,15 @@ fun optionalInclude(name: String, op: (ProjectDescriptor.() -> Unit)? = null) {
 
             """.trimIndent()
         )
+    }
+}
+
+includeBuild("FassionFruit") {
+    dependencySubstitution {
+        substitute(module("io.github.fassionfruit:api"))
+            .using(project(":api"))
+
+        substitute(module("io.github.fassionfruit:core"))
+            .using(project(":core"))
     }
 }

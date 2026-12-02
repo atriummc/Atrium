@@ -1,0 +1,3 @@
+[submodule "FassionFruit"]
+	path = FassionFruit
+	url = https://github.com/FassionFruit/fruit.git

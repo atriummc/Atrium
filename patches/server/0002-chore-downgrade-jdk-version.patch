@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AS7AR <santabes93@gmail.com>
+Date: Wed, 2 Dec 2026 17:17:29 +0900
+Subject: [PATCH] chore: downgrade jdk version
+
+
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 3572d593951304a72804a19072bb81610a74c0dc..3dfba84f060a062479dbbb1949ceda3a15a91b68 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -3,11 +3,27 @@ import java.time.Instant
+ 
+ plugins {
+     java
++    id("io.github.fassionfruit")
++}
++
++java {
++    toolchain {
++        languageVersion.set(JavaLanguageVersion.of(25))
++    }
+ }
+ 
+ val log4jPlugins = sourceSets.create("log4jPlugins")
+ configurations.named(log4jPlugins.compileClasspathConfigurationName) {
+     extendsFrom(configurations.compileClasspath.get())
++
++    exclude(
++        group = "io.github.fassionfruit",
++        module = "core"
++    )
++    exclude(
++        group = "io.github.fassionfruit",
++        module = "api"
++    )
+ }
+ val alsoShade: Configuration by configurations.creating
+ 
+@@ -65,6 +81,11 @@ dependencies {
+     implementation("me.lucko:spark-api:0.1-20240720.200737-2")
+     implementation("me.lucko:spark-paper:1.10.119-20241121.092015-1")
+     // Paper end - spark
++
++    // Atrium start - fassionfruit
++    implementation("io.github.fassionfruit:api:0.5.4")
++    implementation("io.github.fassionfruit:core:0.5.4")
++    // Atrium end - fassionfruit
+ }
+ 
+ paperweight {
