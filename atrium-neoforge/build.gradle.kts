@@ -1,10 +1,10 @@
 plugins {
-    id("net.neoforged.moddev")
+    alias(libs.plugins.neoforge.moddev)
     id("maven-publish")
 }
 
-version = project.property("mod_version")!!
-group = project.property("maven_group")!!
+version = libs.versions.mod.version.get()
+group = "io.github.fassionfruit.atrium.neoforge"
 
 repositories {
     mavenCentral()

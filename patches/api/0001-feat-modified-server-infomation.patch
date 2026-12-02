@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AS7AR <santabes93@gmail.com>
+Date: Wed, 2 Dec 2026 16:24:57 +0900
+Subject: [PATCH] feat: modified server infomation
+
+
+diff --git a/build.gradle.kts b/build.gradle.kts
+index e7c96be769fde8375b9a1b128cc7ce474144d16d..6cafef90ceebaefa5c0ecfd859ec9b51e639768f 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -1,6 +1,5 @@
+ plugins {
+     `java-library`
+-    `maven-publish`
+     idea // Paper
+ }
+ 
+@@ -110,17 +109,6 @@ configurations {
+ }
+ // Paper end
+ 
+-configure<PublishingExtension> {
+-    publications.create<MavenPublication>("maven") {
+-        // Paper start - brigadier API
+-        outgoingVariants.forEach {
+-            suppressPomMetadataWarningsFor(it)
+-        }
+-        // Paper end
+-        from(components["java"])
+-    }
+-}
+-
+ val generateApiVersioningFile by tasks.registering {
+     inputs.property("version", project.version)
+     val pomProps = layout.buildDirectory.file("pom.properties")

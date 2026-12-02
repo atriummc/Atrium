@@ -1,0 +1,67 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AS7AR <santabes93@gmail.com>
+Date: Wed, 2 Dec 2026 16:24:57 +0900
+Subject: [PATCH] feat: modified server infomation
+
+
+diff --git a/build.gradle.kts b/build.gradle.kts
+index de0474b8dce58cb419c00b7614d7dd66be832a02..3572d593951304a72804a19072bb81610a74c0dc 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -3,7 +3,6 @@ import java.time.Instant
+ 
+ plugins {
+     java
+-    `maven-publish`
+ }
+ 
+ val log4jPlugins = sourceSets.create("log4jPlugins")
+@@ -13,7 +12,7 @@ configurations.named(log4jPlugins.compileClasspathConfigurationName) {
+ val alsoShade: Configuration by configurations.creating
+ 
+ dependencies {
+-    implementation(project(":paper-api"))
++    implementation(project(":atrium-api"))
+     // Paper start
+     implementation("org.jline:jline-terminal-jansi:3.21.0")
+     implementation("net.minecrell:terminalconsoleappender:1.3.0")
+@@ -64,7 +63,7 @@ dependencies {
+     // Paper end - Remap reflection
+     // Paper start - spark
+     implementation("me.lucko:spark-api:0.1-20240720.200737-2")
+-    implementation("me.lucko:spark-paper:1.10.105-SNAPSHOT")
++    implementation("me.lucko:spark-paper:1.10.119-20241121.092015-1")
+     // Paper end - spark
+ }
+ 
+@@ -85,14 +84,14 @@ tasks.jar {
+         val gitBranch = git("rev-parse", "--abbrev-ref", "HEAD").getText().trim() // Paper
+         attributes(
+             "Main-Class" to "org.bukkit.craftbukkit.Main",
+-            "Implementation-Title" to "Paper",
++            "Implementation-Title" to "Atrium",
+             "Implementation-Version" to implementationVersion,
+             "Implementation-Vendor" to date, // Paper
+-            "Specification-Title" to "Paper",
++            "Specification-Title" to "Atrium",
+             "Specification-Version" to project.version,
+-            "Specification-Vendor" to "Paper Team",
+-            "Brand-Id" to "papermc:paper",
+-            "Brand-Name" to "Paper",
++            "Specification-Vendor" to "Atrium Team",
++            "Brand-Id" to "atriummc:atrium",
++            "Brand-Name" to "Atrium",
+             "Build-Number" to (build ?: ""),
+             "Build-Time" to Instant.now().toString(),
+             "Git-Branch" to gitBranch, // Paper
+@@ -111,10 +110,6 @@ tasks.compileTestJava {
+ }
+ // Paper end
+ 
+-publishing {
+-    publications.create<MavenPublication>("maven") {
+-    }
+-}
+ 
+ // Paper start
+ val scanJar = tasks.register("scanJarForBadCalls", io.papermc.paperweight.tasks.ScanJarForBadCalls::class) {

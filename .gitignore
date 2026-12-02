@@ -44,19 +44,10 @@ bin/
 **/*.dll
 **/*.so
 
-/petal-server/build.gradle.kts
-/petal-server/src/minecraft
-/petal-api/build.gradle.kts
-/paper-server
-/paper-api
-/paper-checkstyle
-/.checkstyle
-/petal-checkstyle/build.gradle.kts
-/atrium-api/build.gradle.kts
-/atrium-checkstyle/build.gradle.kts
-/atrium-server/build.gradle.kts
-/atrium-server/src/minecraft
-/atrium-server/build.gradle.kts.patch.rej
-/.gradle-phase1
+build-data/
+Atrium-API/
+Atrium-MojangAPI/
+Atrium-Server/
+paper-api-generator
 *.jar
 test-plugin.settings.gradle.kts

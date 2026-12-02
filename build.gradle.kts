@@ -1,87 +1,28 @@
-import io.papermc.paperweight.checkstyle.PaperCheckstyleExt
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
-    java // TODO java launcher tasks
-    id("io.papermc.paperweight.patcher") version "2.0.0-beta.24"
+    java
+    id("io.papermc.paperweight.patcher") version "1.7.3"
 }
+
+allprojects {
+    apply(plugin = "java")
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+}
+
 
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
-paperweight {
-    upstreams.paper {
-        ref = providers.gradleProperty("paperCommit")
-
-        patchFile {
-            path = "paper-server/build.gradle.kts"
-            outputFile = file("atrium-server/build.gradle.kts")
-            patchFile = file("atrium-server/build.gradle.kts.patch")
-        }
-        patchFile {
-            path = "paper-api/build.gradle.kts"
-            outputFile = file("atrium-api/build.gradle.kts")
-            patchFile = file("atrium-api/build.gradle.kts.patch")
-        }
-        patchFile {
-            path = "paper-checkstyle/build.gradle.kts"
-            outputFile = file("atrium-checkstyle/build.gradle.kts")
-            patchFile = file("atrium-checkstyle/build.gradle.kts.patch")
-        }
-        patchDir("paperApi") {
-            upstreamPath = "paper-api"
-            excludes = setOf("build.gradle.kts")
-            patchesDir = file("atrium-api/paper-patches")
-            outputDir = file("paper-api")
-        }
-        patchDir("paperServer") {
-            upstreamPath = "paper-server"
-            patchesDir = file("atrium-server/paper-patches")
-            outputDir = file("paper-server")
-        }
-        patchDir("paperCheckstyle") {
-            upstreamPath = "paper-checkstyle"
-            excludes = setOf("build.gradle.kts")
-            patchesDir = file("atrium-checkstyle/paper-patches")
-            outputDir = file("paper-checkstyle")
-        }
-        patchDir("paperCheckstyleConfig") {
-            upstreamPath = ".checkstyle"
-            patchesDir = file("atrium-checkstyle/config-patches")
-            outputDir = file(".checkstyle")
-        }
-    }
-}
-
 subprojects {
-    apply {
-        plugin("java-library")
-        plugin("maven-publish")
-        if (project.name != "atrium-common") {
-            plugin("io.papermc.paperweight.paper-checkstyle")
-        }
-    }
-
-    extensions.configure<JavaPluginExtension> {
-        toolchain {
-            languageVersion = JavaLanguageVersion.of(25)
-        }
-    }
-
-    dependencies {
-        if (project.name != "atrium-common") {
-            "checkstyle"(project(":atrium-checkstyle"))
-        }
-    }
-
-    tasks.withType<JavaCompile> {
+    tasks.withType<JavaCompile>().configureEach {
         options.encoding = Charsets.UTF_8.name()
-        options.release = 25
-        options.isFork = true
-        options.compilerArgs.addAll(listOf("-Xlint:-deprecation", "-Xlint:-removal"))
-        if (project.name == "atrium-common") {
-            options.release = 21
-        }
+        options.release = 21
     }
     tasks.withType<Javadoc> {
         options.encoding = Charsets.UTF_8.name()
@@ -98,29 +39,56 @@ subprojects {
     }
 
     repositories {
-        mavenLocal()
         mavenCentral()
         maven(paperMavenPublicUrl)
-    }
-    
-}
-
-tasks.register("printMinecraftVersion") {
-    doLast {
-        println(providers.gradleProperty("mcVersion").get().trim())
+        maven("https://jitpack.io")
+        maven("https://repo.lucko.me/")
     }
 }
 
-tasks.register("printAtriumVersion") {
-    doLast {
-        println(project.version)
+repositories {
+    mavenCentral()
+    maven(paperMavenPublicUrl) {
+        content {
+            onlyForConfigurations(configurations.paperclip.name)
+        }
     }
 }
 
-// Compatibility alias for older Paperweight build instructions.
-// The current Paperweight task is :atrium-server:createBundlerJar.
-tasks.register("createMojmapBundlerJar") {
-    group = "build"
-    description = "Build the Mojang-mapped bundler jar (compatibility alias)"
-    dependsOn(":atrium-server:createBundlerJar")
+dependencies {
+    remapper("net.fabricmc:tiny-remapper:0.10.3:fat")
+    decompiler("org.vineflower:vineflower:1.10.1")
+    paperclip("io.papermc:paperclip:3.0.3")
+}
+
+paperweight {
+    serverProject = project(":atrium-server")
+
+    remapRepo = paperMavenPublicUrl
+    decompileRepo = paperMavenPublicUrl
+
+    usePaperUpstream(providers.gradleProperty("paperCommit")) {
+        withPaperPatcher {
+            apiPatchDir = layout.projectDirectory.dir("patches/api")
+            apiOutputDir = layout.projectDirectory.dir("Atrium-API")
+
+            serverPatchDir = layout.projectDirectory.dir("patches/server")
+            serverOutputDir = layout.projectDirectory.dir("Atrium-Server")
+        }
+
+        patchTasks.register("generatedApi") {
+            isBareDirectory = true
+            upstreamDirPath = "paper-api-generator/generated"
+            patchDir = layout.projectDirectory.dir("patches/generated-api")
+            outputDir = layout.projectDirectory.dir("paper-api-generator/generated")
+        }
+    }
+}
+
+tasks.generateDevelopmentBundle {
+//    apiCoordinates = "org.purpurmc.purpur:purpur-api"
+    libraryRepositories = listOf(
+        "https://repo.maven.apache.org/maven2/",
+        paperMavenPublicUrl,
+    )
 }
