@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: AS7AR <santabes93@gmail.com>
+Date: Wed, 2 Dec 2026 18:01:21 +0900
+Subject: [PATCH] fix: fassionfruit
+
+
+diff --git a/build.gradle.kts b/build.gradle.kts
+index 3dfba84f060a062479dbbb1949ceda3a15a91b68..7ff680239f4487d59cce4a4b223dc4cb593a4c87 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -6,12 +6,6 @@ plugins {
+     id("io.github.fassionfruit")
+ }
+ 
+-java {
+-    toolchain {
+-        languageVersion.set(JavaLanguageVersion.of(25))
+-    }
+-}
+-
+ val log4jPlugins = sourceSets.create("log4jPlugins")
+ configurations.named(log4jPlugins.compileClasspathConfigurationName) {
+     extendsFrom(configurations.compileClasspath.get())
+@@ -83,8 +77,8 @@ dependencies {
+     // Paper end - spark
+ 
+     // Atrium start - fassionfruit
+-    implementation("io.github.fassionfruit:api:0.5.4")
+-    implementation("io.github.fassionfruit:core:0.5.4")
++    implementation("io.github.fassionfruit:api:0.5.0")
++    implementation("io.github.fassionfruit:core:0.5.0")
+     // Atrium end - fassionfruit
+ }
+ 
