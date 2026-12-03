@@ -1,3 +1,8 @@
 [submodule "FassionFruit"]
 	path = FassionFruit
 	url = https://github.com/atriummc/fruit.git
+
+[submodule "Atrium-Hybrid"]
+	path = Atrium-Hybrid
+	url = https://github.com/atriummc/Atrium-Hybrid.git
+	branch = main
