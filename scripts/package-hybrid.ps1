@@ -14,6 +14,8 @@ if (-not (Test-Path $Java)) { throw "Java 21을 찾을 수 없습니다: $Java" 
 $AtriumRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $FabricMod = Join-Path $AtriumRoot 'target\1.21.1\fabric\atrium-1.21.1-fabric-0.1.0.jar'
 $NeoMod = Join-Path $AtriumRoot 'target\1.21.1\neoforge\atrium-1.21.1-neoforge-0.1.0.jar'
+$HybridRoot = Join-Path $AtriumRoot 'Atrium-Hybrid'
+$HybridLibDir = Join-Path $HybridRoot 'projects\atrium-server\build\libs'
 if (-not (Test-Path $FabricMod) -or -not (Test-Path $NeoMod)) {
     & (Join-Path $AtriumRoot 'gradlew.bat') ':atrium-fabric:build' ':atrium-neoforge:build' '--no-daemon'
     if ($LASTEXITCODE -ne 0) { throw 'Atrium 로더 모듈 빌드 실패' }
@@ -61,17 +63,24 @@ function New-NeoForgeHybrid {
     $dir = Join-Path $OutputRoot 'Atrium-NeoForge-1.21.1'
     $work = Join-Path ([IO.Path]::GetTempPath()) ('atrium-neoforge-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Force -Path $work | Out-Null
-    $youer = Join-Path $work 'youer.jar'
-    $youerCache = Join-Path $OutputRoot '.cache\youer-1.21.1.jar'
-    Get-File 'https://mohistmc.com/builds-raw/builds/youer/1.21.1/1032/youer-1.21.1-0aa81759-server.jar' $youerCache
-    Copy-Item $youerCache $youer -Force
+    $HybridJar = Get-ChildItem -LiteralPath $HybridLibDir -Filter 'atrium-*-server.jar' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($null -eq $HybridJar) {
+        Push-Location $HybridRoot
+        try { & '.\gradlew.bat' ':atrium-server:atriumJar' '--no-daemon' } finally { Pop-Location }
+        $HybridJar = Get-ChildItem -LiteralPath $HybridLibDir -Filter 'atrium-*-server.jar' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($LASTEXITCODE -ne 0 -or $null -eq $HybridJar) { throw 'Atrium-Hybrid 부트스트랩 빌드 실패' }
+    }
+    $hybrid = Join-Path $work 'atrium-hybrid.jar'
+    Copy-Item $HybridJar.FullName $hybrid -Force
     Push-Location $work
-    try { & (Join-Path (Join-Path $JavaHome 'bin') 'jar.exe') 'xf' $youer } finally { Pop-Location }
-    $youerLog = Join-Path $work 'log4j2_youer.xml'
-    if (Test-Path $youerLog) {
-        $atriumLog = (Get-Content $youerLog -Raw).Replace('Youer', 'Atrium').Replace('youer', 'atrium')
-        Set-Content (Join-Path $work 'log4j2_atrium.xml') $atriumLog -Encoding UTF8
-        Remove-Item $youerLog -Force
+    try { & (Join-Path (Join-Path $JavaHome 'bin') 'jar.exe') 'xf' $hybrid } finally { Pop-Location }
+    $hybridLog = Join-Path $work 'log4j2_atrium.xml'
+    if (-not (Test-Path $hybridLog)) {
+        $legacyLog = Join-Path $work 'log4j2_youer.xml'
+        if (Test-Path $legacyLog) {
+            (Get-Content $legacyLog -Raw).Replace('Youer', 'Atrium').Replace('youer', 'atrium') | Set-Content $hybridLog -Encoding UTF8
+            Remove-Item $legacyLog -Force
+        }
     }
     & (Join-Path (Join-Path $JavaHome 'bin') 'javac.exe') '-d' $work (Join-Path $PSScriptRoot 'Main.java') (Join-Path $PSScriptRoot 'Agent.java')
     if ($LASTEXITCODE -ne 0) { throw 'Atrium NeoForge 부트스트랩 컴파일 실패' }
