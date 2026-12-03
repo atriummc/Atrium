@@ -1,13 +1,13 @@
 package io.github.atriummc.atrium.common.bukkit;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public final class EventBus {
-    private final Map<Class<?>, CopyOnWriteArrayList<Handler<?>>> handlers = new HashMap<>();
+    private final Map<Class<?>, CopyOnWriteArrayList<Handler<?>>> handlers = new ConcurrentHashMap<>();
 
     public <E extends AtriumEvent> AutoCloseable register(Class<E> type, Priority priority, Consumer<E> listener) {
         return register(type, priority, false, listener);
@@ -21,7 +21,10 @@ public final class EventBus {
         var handler = new Handler<E>(priority, ignoreCancelled, listener);
         handlers.computeIfAbsent(type, ignored -> new CopyOnWriteArrayList<>()).add(handler);
         handlers.get(type).sort((left, right) -> left.priority().compareTo(right.priority()));
-        return () -> handlers.getOrDefault(type, new CopyOnWriteArrayList<>()).remove(handler);
+        return () -> handlers.computeIfPresent(type, (ignored, registered) -> {
+            registered.remove(handler);
+            return registered.isEmpty() ? null : registered;
+        });
     }
 
     @SuppressWarnings("unchecked")

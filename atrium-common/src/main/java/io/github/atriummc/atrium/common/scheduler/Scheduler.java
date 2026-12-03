@@ -101,7 +101,7 @@ public final class Scheduler implements AutoCloseable {
             ScheduledFuture<?> future = period == null
                     ? executor.schedule(task, delayNanos, TimeUnit.NANOSECONDS)
                     : executor.scheduleAtFixedRate(task, delayNanos, nanos(period, "period"), TimeUnit.NANOSECONDS);
-            task.future = future;
+            task.setFuture(future);
             return task;
         } catch (RuntimeException failure) {
             tasks.remove(task);
@@ -181,6 +181,11 @@ public final class Scheduler implements AutoCloseable {
         private Task(Runnable action, Set<Task> owner) {
             this.action = action;
             this.owner = owner;
+        }
+
+        private void setFuture(ScheduledFuture<?> future) {
+            this.future = future;
+            if (future.isDone()) owner.remove(this);
         }
 
         @Override
