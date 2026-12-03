@@ -108,3 +108,31 @@ loader runtime, libraries, loader metadata, mods, and launch scripts are
 included so the extracted directory can be started directly.
 
 The original upstream and third-party license notices remain in `LICENSE.md` and `licenses/`.
+
+## Standalone server packages
+
+Create ZIP packages that include the official Fabric/NeoForge server runtime and
+the built Atrium mod. Java 21+ is required; set `eula=true` in the extracted
+package before first launch.
+
+```powershell
+& .\scripts\package-server.ps1 -JavaHome "C:\path\to\jdk-21"
+```
+
+The packages are written to `target/1.21.1/packages`:
+
+```text
+atrium-fabric-1.21.1-server.zip
+atrium-neoforge-1.21.1-server.zip
+atrium-fabric-1.21.1-server.jar
+atrium-neoforge-1.21.1-server.jar
+```
+
+The single JAR packages can be started like Paper. They extract their embedded
+runtime into a `.atrium-runtime-*` directory on first launch, then start the
+Fabric or NeoForge server from that directory:
+
+```powershell
+java -jar atrium-fabric-1.21.1-server.jar nogui
+java -jar atrium-neoforge-1.21.1-server.jar nogui
+```
