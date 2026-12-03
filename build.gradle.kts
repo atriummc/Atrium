@@ -113,6 +113,8 @@ val packageHybridServer by tasks.registering(Exec::class) {
     )
 }
 
-tasks.named("build") {
-    finalizedBy(packageHybridServer)
+val packageHybrid by tasks.registering {
+    group = "distribution"
+    description = "Build the directly executable Fabric and NeoForge hybrid server JARs"
+    dependsOn(packageHybridServer)
 }
