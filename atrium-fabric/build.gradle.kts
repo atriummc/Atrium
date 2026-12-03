@@ -66,6 +66,8 @@ tasks.named<Jar>("jar") {
     // Fabric Loader, and Fabric API are supplied by the server runtime.
     from(project(":atrium-common").sourceSets.main.get().output) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+        // Cardboard supplies the Bukkit API in hybrid Fabric servers.
+        exclude("org/bukkit/**")
     }
 
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

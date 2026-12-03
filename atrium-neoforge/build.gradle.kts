@@ -51,7 +51,10 @@ base {
 }
 
 tasks.named<Jar>("jar") {
-    from(project(":atrium-common").sourceSets.main.get().output)
+    from(project(":atrium-common").sourceSets.main.get().output) {
+        // Youer supplies the Bukkit/Spigot API in hybrid NeoForge servers.
+        exclude("org/bukkit/**")
+    }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 

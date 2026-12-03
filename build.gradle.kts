@@ -92,3 +92,27 @@ tasks.generateDevelopmentBundle {
         paperMavenPublicUrl,
     )
 }
+
+// Produce the two directly executable hybrid server JARs after the normal
+// root build has assembled the Fabric and NeoForge Atrium modules.
+val packageHybridServer by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Build the Atrium-Fabric and Atrium-NeoForge executable server JARs"
+    dependsOn(":atrium-fabric:build", ":atrium-neoforge:build")
+
+    val javaHome = System.getProperty("java.home")
+    commandLine(
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        layout.projectDirectory.file("scripts/package-hybrid.ps1").asFile.absolutePath,
+        "-JavaHome",
+        javaHome,
+    )
+}
+
+tasks.named("build") {
+    finalizedBy(packageHybridServer)
+}
