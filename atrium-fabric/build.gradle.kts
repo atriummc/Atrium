@@ -19,15 +19,9 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${project.property("loader_version")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${project.property("fabric_api_version")}")
 
-    // The common module is built by the main Atrium build. Keep this edition
-    // independently runnable while accepting both the local snapshot name and
-    // a future released common artifact.
-    implementation(
-        fileTree("../atrium-common/build/libs") {
-            include("atrium-common-*.jar")
-            exclude("*-sources.jar")
-        }
-    )
+    // Use the root multi-project dependency so Gradle builds common first and
+    // puts its classes on the compile/runtime classpath automatically.
+    implementation(project(":atrium-common"))
 }
 
 base {
@@ -70,12 +64,7 @@ tasks.named<JavaExec>("runServer") {
 tasks.named<Jar>("jar") {
     // Ship Atrium and the loader-neutral common classes only. Minecraft,
     // Fabric Loader, and Fabric API are supplied by the server runtime.
-    from(
-        fileTree("../atrium-common/build/libs") {
-            include("atrium-common-*.jar")
-            exclude("*-sources.jar")
-        }.map { zipTree(it) }
-    ) {
+    from(project(":atrium-common").sourceSets.main.get().output) {
         exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
     }
 

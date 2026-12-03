@@ -1,6 +1,6 @@
 [versions]
 # Fabric
-loom = "1.10.5"
+loom = "1.7.3"
 
 # Neoforge
 minecraft = "1.21.1"

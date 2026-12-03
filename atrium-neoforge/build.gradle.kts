@@ -10,13 +10,8 @@ repositories {
     mavenCentral()
 }
 
-val commonJar = fileTree("../atrium-common/build/libs") {
-    include("atrium-common-*.jar")
-    exclude("*-sources.jar")
-}
-
 dependencies {
-    implementation(commonJar)
+    implementation(project(":atrium-common"))
 }
 
 neoForge {
@@ -39,16 +34,13 @@ neoForge {
 }
 
 tasks.withType<JavaExec>().configureEach {
-    classpath += fileTree("../atrium-common/build/libs") {
-        include("atrium-common-*.jar")
-        exclude("*-sources.jar")
-    }
+    classpath += project(":atrium-common").sourceSets.main.get().output
 }
 
 tasks.named("classes") {
     doLast {
         copy {
-            from(commonJar.map { zipTree(it) })
+            from(project(":atrium-common").sourceSets.main.get().output)
             into(layout.buildDirectory.dir("classes/java/main"))
         }
     }
@@ -59,7 +51,7 @@ base {
 }
 
 tasks.named<Jar>("jar") {
-    from(commonJar.map { zipTree(it) })
+    from(project(":atrium-common").sourceSets.main.get().output)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
