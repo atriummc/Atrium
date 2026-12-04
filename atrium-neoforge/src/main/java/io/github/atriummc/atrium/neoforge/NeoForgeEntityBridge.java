@@ -48,10 +48,10 @@ public final class NeoForgeEntityBridge {
     public void onLivingDeath(LivingDeathEvent event) {
         EntityDeathEvent mapped = new EntityDeathEvent(new EntityAdapter(event.getEntity()));
         events.dispatch(mapped);
-        event.setCanceled(false);
+        event.setCanceled(mapped.cancelled());
     }
 
-    private static class EntityAdapter implements LivingEntity {
+    static class EntityAdapter implements LivingEntity {
         protected final net.minecraft.world.entity.Entity handle;
 
         EntityAdapter(net.minecraft.world.entity.Entity handle) { this.handle = handle; }
@@ -95,7 +95,14 @@ public final class NeoForgeEntityBridge {
         @Override public long gameTime() { return handle.getGameTime(); }
         @Override public BlockState blockAt(BlockPos position) { return new BlockState(handle.getBlockState(new net.minecraft.core.BlockPos(position.x(), position.y(), position.z())).getBlock().builtInRegistryHolder().key().location().toString()); }
         @Override public boolean setBlock(BlockPos position, BlockState state) { return false; }
-        @Override public Collection<? extends Entity> entities() { return Collections.emptyList(); }
-        @Override public Optional<? extends Entity> entity(UUID id) { return Optional.empty(); }
+        @Override public Collection<? extends Entity> entities() {
+            return handle.getEntities().getAll().stream().map(EntityAdapter::new).toList();
+        }
+        @Override public Optional<? extends Entity> entity(UUID id) {
+            if (id == null) return Optional.empty();
+            return handle.getEntities().getAll().stream()
+                    .filter(entity -> id.equals(entity.getUUID()))
+                    .findFirst().map(EntityAdapter::new);
+        }
     }
 }

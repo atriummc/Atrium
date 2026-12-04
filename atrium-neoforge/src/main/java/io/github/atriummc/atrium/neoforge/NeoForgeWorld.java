@@ -38,8 +38,15 @@ public final class NeoForgeWorld implements World {
         if (block == null) return false;
         return level.setBlock(nativePos(position), block.defaultBlockState(), 3);
     }
-    @Override public Collection<? extends Entity> entities() { return List.of(); }
-    @Override public Optional<? extends Entity> entity(UUID id) { return Optional.empty(); }
+    @Override public Collection<? extends Entity> entities() {
+        return level.getEntities().getAll().stream().map(entity -> new NeoForgeEntityBridge.EntityAdapter(entity)).toList();
+    }
+    @Override public Optional<? extends Entity> entity(UUID id) {
+        if (id == null) return Optional.empty();
+        return level.getEntities().getAll().stream()
+                .filter(entity -> id.equals(entity.getUUID()))
+                .findFirst().map(entity -> new NeoForgeEntityBridge.EntityAdapter(entity));
+    }
     @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return level.hasChunk(chunkX, chunkZ); }
 
     static net.minecraft.core.BlockPos nativePos(BlockPos pos) { return new net.minecraft.core.BlockPos(pos.x(), pos.y(), pos.z()); }
