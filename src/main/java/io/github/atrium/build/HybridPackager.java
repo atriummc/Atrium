@@ -47,11 +47,18 @@ public final class HybridPackager {
         Path libs = root.resolve("Atrium-Hybrid/projects/atrium-server/build/libs");
         try (var files = Files.list(libs)) {
             Path source = files.filter(p -> p.getFileName().toString().endsWith("-server.jar"))
+                    .filter(HybridPackager::containsAtriumLauncher)
                     .max(Comparator.comparingLong(p -> p.toFile().lastModified())).orElseThrow(() -> new FileNotFoundException("Hybrid server jar is missing"));
             Path temp = Files.createTempDirectory("atrium-neoforge-");
             try { extract(source, temp); Files.createDirectories(temp.resolve("META-INF/atrium")); Files.copy(mod, temp.resolve("META-INF/atrium/atrium-neoforge.jar"), StandardCopyOption.REPLACE_EXISTING); writeJar(output, temp, null); }
             finally { deleteTree(temp); }
         }
+    }
+
+    private static boolean containsAtriumLauncher(Path jar) {
+        try (JarFile file = new JarFile(jar.toFile())) {
+            return file.getEntry("io/atriummc/launcher/atrium/Main.class") != null;
+        } catch (IOException ignored) { return false; }
     }
 
     private static void addLauncherClass(Path root, Path temp) throws IOException {
