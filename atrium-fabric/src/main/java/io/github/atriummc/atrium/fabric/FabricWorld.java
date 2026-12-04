@@ -6,6 +6,10 @@ import net.minecraft.util.Identifier;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Property;
 
+import java.util.Collection;
+import java.util.Optional;
+import java.util.UUID;
+
 final class FabricWorld implements World {
     private final ServerWorld world;
     FabricWorld(ServerWorld world) { this.world = world; }
@@ -26,6 +30,16 @@ final class FabricWorld implements World {
         return world.setBlockState(nativePos(pos), nativeState, net.minecraft.block.Block.NOTIFY_ALL);
     }
     @Override public boolean isChunkLoaded(int x, int z) { return world.isChunkLoaded(x, z); }
+    @Override public Collection<? extends io.github.atriummc.atrium.common.entity.Entity> entities() {
+        return java.util.stream.StreamSupport.stream(world.iterateEntities().spliterator(), false)
+                .map(entity -> new FabricEntityAdapter(entity, world)).toList();
+    }
+    @Override public Optional<? extends io.github.atriummc.atrium.common.entity.Entity> entity(UUID id) {
+        if (id == null) return Optional.empty();
+        return java.util.stream.StreamSupport.stream(world.iterateEntities().spliterator(), false)
+                .filter(entity -> id.equals(entity.getUuid()))
+                .findFirst().map(entity -> new FabricEntityAdapter(entity, world));
+    }
 
     private static net.minecraft.util.math.BlockPos nativePos(BlockPos pos) {
         return new net.minecraft.util.math.BlockPos(pos.x(), pos.y(), pos.z());

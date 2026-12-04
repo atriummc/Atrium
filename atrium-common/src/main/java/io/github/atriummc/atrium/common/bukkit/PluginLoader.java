@@ -25,10 +25,10 @@ public final class PluginLoader {
     public synchronized List<Plugin> load(Path pluginsDirectory, ClassLoader parent) throws IOException {
         Objects.requireNonNull(pluginsDirectory, "pluginsDirectory");
         Objects.requireNonNull(parent, "parent");
-        pluginsDirectory = pluginsDirectory.toAbsolutePath().normalize();
-        Files.createDirectories(pluginsDirectory);
+        final Path pluginRoot = pluginsDirectory.toAbsolutePath().normalize();
+        Files.createDirectories(pluginRoot);
         List<Plugin> loaded = new ArrayList<>();
-        try (var jars = Files.list(pluginsDirectory)) {
+        try (var jars = Files.list(pluginRoot)) {
             for (Path jar : jars.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
                 URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent);
                 try {
@@ -41,8 +41,8 @@ public final class PluginLoader {
                     if (discovered.isEmpty()) { loader.close(); continue; }
                     discovered.forEach(plugin -> {
                         PluginDescription effective = descriptor == null ? plugin.description() : descriptor;
-                        Path dataPath = pluginsDirectory.resolve(effective.name()).normalize();
-                        if (!dataPath.startsWith(pluginsDirectory))
+                        Path dataPath = pluginRoot.resolve(effective.name()).normalize();
+                        if (!dataPath.startsWith(pluginRoot))
                             throw new IllegalArgumentException("Plugin name escapes the plugins directory: " + effective.name());
                         if (plugin instanceof JavaPlugin javaPlugin)
                             javaPlugin.initialize(effective, dataPath.toFile(), null);
