@@ -14,7 +14,7 @@ public final class Agent {
 
     private static void setInstrumentation(Instrumentation instrumentation) {
         try {
-            Class<?> loader = Class.forName("com.mohistmc.launcher.youer.util.JarLoader");
+            Class<?> loader = Class.forName("io.atriummc.launcher.atrium.util.JarLoader");
             loader.getMethod("premain", String.class, Instrumentation.class)
                     .invoke(null, "", instrumentation);
         } catch (ReflectiveOperationException failure) {

@@ -18,7 +18,7 @@ public final class Main {
                 Files.copy(in, atrium, StandardCopyOption.REPLACE_EXISTING);
             }
         }
-        Class.forName("com.mohistmc.launcher.youer.Main")
+        Class.forName("io.atriummc.launcher.atrium.Main")
                 .getMethod("main", String[].class)
                 .invoke(null, (Object) args);
     }
