@@ -17,15 +17,21 @@ public final class SingleJarLauncher {
             Files.writeString(marker, "Atrium single-jar runtime\n");
         }
         List<String> command = new ArrayList<>();
-        command.add(Paths.get(System.getProperty("java.home"), "bin", "java.exe").toString());
+        String javaExecutable = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? "java.exe" : "java";
+        command.add(Paths.get(System.getProperty("java.home"), "bin", javaExecutable).toString());
         if (mode.equals("fabric")) {
             command.add("-Xms2G");
             command.add("-Xmx4G");
             command.add("-jar");
             command.add("fabric-server-launch.jar");
         } else if (mode.equals("neoforge")) {
-            command.add("@user_jvm_args.txt");
-            command.add("@libraries/net/neoforged/neoforge/21.1.268/win_args.txt");
+            command.add("@data/user_jvm_args.txt");
+            String argsFile = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")
+                    ? "@data/win_args.txt" : "@data/unix_args.txt";
+            command.add(argsFile);
+        } else if (mode.equals("youer")) {
+            command.add("-jar");
+            command.add("youer.jar");
         } else {
             throw new IllegalStateException("Unknown Atrium runtime: " + mode);
         }
