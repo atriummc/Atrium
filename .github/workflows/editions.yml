@@ -21,3 +21,29 @@ jobs:
         run: ./gradlew :atrium-common:test :atrium-common:jar --no-daemon --stacktrace
       - name: Build platform modules
         run: ./gradlew :atrium-fabric:build :atrium-neoforge:build --no-daemon --stacktrace
+
+  package-hybrid:
+    name: Package hybrid server jars
+    needs: build-and-test
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Package Fabric and NeoForge servers
+        shell: pwsh
+        run: .\gradlew.bat packageHybrid --no-daemon --stacktrace
+      - name: Upload executable server jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: atrium-hybrid-1.21.1
+          path: target/1.21.1/hybrid/*.jar
+          if-no-files-found: error
