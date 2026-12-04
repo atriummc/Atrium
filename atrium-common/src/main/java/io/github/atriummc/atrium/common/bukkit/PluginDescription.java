@@ -22,6 +22,8 @@ public record PluginDescription(String name, String version, String main,
         Objects.requireNonNull(version, "version");
         Objects.requireNonNull(main, "main");
         if (name.isBlank() || version.isBlank() || main.isBlank()) throw new IllegalArgumentException("Plugin descriptor fields must not be blank");
+        if (!name.matches("[A-Za-z0-9._-]+")) throw new IllegalArgumentException("Invalid plugin name: " + name);
+        if (name.equals(".") || name.equals("..")) throw new IllegalArgumentException("Invalid plugin name: " + name);
         depend = List.copyOf(depend == null ? List.of() : depend);
         softDepend = List.copyOf(softDepend == null ? List.of() : softDepend);
         authors = List.copyOf(authors == null ? List.of() : authors);

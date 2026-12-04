@@ -94,8 +94,13 @@ public final class PluginManager implements org.bukkit.plugin.PluginManager, org
     public synchronized boolean isEnabled(String name) { return states.get(name) == State.ENABLED; }
     public synchronized Optional<State> state(String name) { return Optional.ofNullable(states.get(name)); }
     public synchronized void disableAll() {
-        for (String name : new ArrayList<>(plugins.keySet()).reversed()) disable(name);
+        RuntimeException failure = null;
+        for (String name : new ArrayList<>(plugins.keySet()).reversed()) {
+            try { disable(name); }
+            catch (RuntimeException error) { if (failure == null) failure = error; else failure.addSuppressed(error); }
+        }
         ((AtriumBukkitScheduler) scheduler).cancelAll();
+        if (failure != null) throw failure;
     }
 
     private final Map<String, State> states = new LinkedHashMap<>();

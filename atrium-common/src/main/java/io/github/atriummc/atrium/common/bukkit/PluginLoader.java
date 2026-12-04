@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.util.Properties;
 import java.util.regex.Pattern;
 import java.lang.reflect.Modifier;
+import java.util.Objects;
 
 /** Loads Atrium-native plugins through the standard Java service mechanism. */
 public final class PluginLoader {
@@ -22,6 +23,9 @@ public final class PluginLoader {
     private final List<URLClassLoader> classLoaders = new ArrayList<>();
 
     public synchronized List<Plugin> load(Path pluginsDirectory, ClassLoader parent) throws IOException {
+        Objects.requireNonNull(pluginsDirectory, "pluginsDirectory");
+        Objects.requireNonNull(parent, "parent");
+        pluginsDirectory = pluginsDirectory.toAbsolutePath().normalize();
         Files.createDirectories(pluginsDirectory);
         List<Plugin> loaded = new ArrayList<>();
         try (var jars = Files.list(pluginsDirectory)) {
@@ -37,8 +41,11 @@ public final class PluginLoader {
                     if (discovered.isEmpty()) { loader.close(); continue; }
                     discovered.forEach(plugin -> {
                         PluginDescription effective = descriptor == null ? plugin.description() : descriptor;
+                        Path dataPath = pluginsDirectory.resolve(effective.name()).normalize();
+                        if (!dataPath.startsWith(pluginsDirectory))
+                            throw new IllegalArgumentException("Plugin name escapes the plugins directory: " + effective.name());
                         if (plugin instanceof JavaPlugin javaPlugin)
-                            javaPlugin.initialize(effective, pluginsDirectory.resolve(effective.name()).toFile(), null);
+                            javaPlugin.initialize(effective, dataPath.toFile(), null);
                         // JavaPlugin already owns the descriptor and runtime context;
                         // wrapping it would hide that context from the plugin instance.
                         loaded.add(plugin instanceof JavaPlugin || descriptor == null
