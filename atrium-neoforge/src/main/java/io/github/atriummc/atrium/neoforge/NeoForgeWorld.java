@@ -39,13 +39,19 @@ public final class NeoForgeWorld implements World {
         return level.setBlock(nativePos(position), block.defaultBlockState(), 3);
     }
     @Override public Collection<? extends Entity> entities() {
-        return level.getEntities().getAll().stream().map(entity -> new NeoForgeEntityBridge.EntityAdapter(entity)).toList();
+        return all().stream().map(NeoForgeEntityBridge.EntityAdapter::new).toList();
     }
     @Override public Optional<? extends Entity> entity(UUID id) {
         if (id == null) return Optional.empty();
-        return level.getEntities().getAll().stream()
+        return all().stream()
                 .filter(entity -> id.equals(entity.getUUID()))
                 .findFirst().map(entity -> new NeoForgeEntityBridge.EntityAdapter(entity));
+    }
+    private java.util.List<net.minecraft.world.entity.Entity> all() {
+        var bounds = new net.minecraft.world.phys.AABB(-3.0E7, -2.0E7, -3.0E7, 3.0E7, 2.0E7, 3.0E7);
+        return level.getEntities(
+                net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
+                bounds, ignored -> true);
     }
     @Override public boolean isChunkLoaded(int chunkX, int chunkZ) { return level.hasChunk(chunkX, chunkZ); }
 

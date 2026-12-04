@@ -48,7 +48,6 @@ public final class NeoForgeEntityBridge {
     public void onLivingDeath(LivingDeathEvent event) {
         EntityDeathEvent mapped = new EntityDeathEvent(new EntityAdapter(event.getEntity()));
         events.dispatch(mapped);
-        event.setCanceled(mapped.cancelled());
     }
 
     static class EntityAdapter implements LivingEntity {
@@ -96,13 +95,20 @@ public final class NeoForgeEntityBridge {
         @Override public BlockState blockAt(BlockPos position) { return new BlockState(handle.getBlockState(new net.minecraft.core.BlockPos(position.x(), position.y(), position.z())).getBlock().builtInRegistryHolder().key().location().toString()); }
         @Override public boolean setBlock(BlockPos position, BlockState state) { return false; }
         @Override public Collection<? extends Entity> entities() {
-            return handle.getEntities().getAll().stream().map(EntityAdapter::new).toList();
+            return all(handle).stream().map(EntityAdapter::new).toList();
         }
         @Override public Optional<? extends Entity> entity(UUID id) {
             if (id == null) return Optional.empty();
-            return handle.getEntities().getAll().stream()
+            return all(handle).stream()
                     .filter(entity -> id.equals(entity.getUUID()))
                     .findFirst().map(EntityAdapter::new);
+        }
+
+        private static java.util.List<net.minecraft.world.entity.Entity> all(net.minecraft.world.level.Level level) {
+            var bounds = new net.minecraft.world.phys.AABB(-3.0E7, -2.0E7, -3.0E7, 3.0E7, 2.0E7, 3.0E7);
+            return level.getEntities(
+                    net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.Entity.class),
+                    bounds, ignored -> true);
         }
     }
 }
