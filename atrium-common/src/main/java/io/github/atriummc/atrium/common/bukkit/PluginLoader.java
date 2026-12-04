@@ -29,7 +29,8 @@ public final class PluginLoader {
         Files.createDirectories(pluginRoot);
         List<Plugin> loaded = new ArrayList<>();
         try (var jars = Files.list(pluginRoot)) {
-            for (Path jar : jars.filter(path -> path.getFileName().toString().endsWith(".jar")).toList()) {
+            for (Path jar : jars.filter(path -> Files.isRegularFile(path)
+                    && path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".jar")).toList()) {
                 URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()}, parent);
                 try {
                     PluginDescription descriptor = readDescription(loader);
@@ -41,6 +42,8 @@ public final class PluginLoader {
                     if (discovered.isEmpty()) { loader.close(); continue; }
                     discovered.forEach(plugin -> {
                         PluginDescription effective = descriptor == null ? plugin.description() : descriptor;
+                        if (loaded.stream().anyMatch(existing -> existing.description().name().equalsIgnoreCase(effective.name())))
+                            throw new IllegalArgumentException("Duplicate plugin name: " + effective.name());
                         Path dataPath = pluginRoot.resolve(effective.name()).normalize();
                         if (!dataPath.startsWith(pluginRoot))
                             throw new IllegalArgumentException("Plugin name escapes the plugins directory: " + effective.name());
@@ -115,6 +118,8 @@ public final class PluginLoader {
             String version = values.getProperty("version", "0.0.0");
             String main = values.getProperty("main");
             if (name == null || main == null) throw new IllegalArgumentException("plugin.yml requires name and main");
+            validateDependencyNames("depend", list(values.getProperty("depend")));
+            validateDependencyNames("softdepend", list(values.getProperty("softdepend")));
             return new PluginDescription(name, version, main,
                     list(values.getProperty("depend")), list(values.getProperty("softdepend")),
                     list(values.getProperty("authors", values.getProperty("author"))),
@@ -152,6 +157,13 @@ public final class PluginLoader {
         if (value == null || value.isBlank() || value.equals("[]")) return List.of();
         String clean = value.replaceAll("^[\\[]|[\\]]$", "");
         return Pattern.compile(",").splitAsStream(clean).map(String::trim).filter(s -> !s.isEmpty()).toList();
+    }
+
+    private static void validateDependencyNames(String field, List<String> names) {
+        for (String dependency : names) {
+            if (!dependency.matches("[A-Za-z0-9._-]+"))
+                throw new IllegalArgumentException("Invalid " + field + " plugin name: " + dependency);
+        }
     }
 
     private record DescribedPlugin(Plugin delegate, PluginDescription description) implements Plugin {

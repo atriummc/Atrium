@@ -48,6 +48,9 @@ target/1.21.1/hybrid/Atrium-Fabric-1.21.1.jar
 target/1.21.1/hybrid/Atrium-NeoForge-1.21.1.jar
 ```
 
+패키징이 성공하면 각 JAR 옆에 SHA-256 체크섬 파일도 생성되며, 단일 JAR
+런처 진입점이 포함되었는지 확인합니다.
+
 Each jar is intended to be started directly and contains the Atrium bootstrap, embedded platform loader data, libraries metadata, and the Atrium platform module.
 
 ## Run
@@ -65,6 +68,13 @@ java -jar target/1.21.1/hybrid/Atrium-NeoForge-1.21.1.jar nogui
 ```
 
 The first launch may download dependencies and create the normal Minecraft server files. Always review and accept the generated `eula.txt` before running a server in production.
+
+패키징 산출물은 다음처럼 확인할 수 있습니다.
+
+```powershell
+jar tf target/1.21.1/hybrid/Atrium-Fabric-1.21.1.jar | Select-String SingleJarLauncher
+Get-FileHash target/1.21.1/hybrid/Atrium-Fabric-1.21.1.jar -Algorithm SHA256
+```
 
 ## Useful Gradle tasks
 
@@ -94,6 +104,10 @@ Keep platform-specific code in its loader module and shared behavior in `atrium-
 ```bash
 ./gradlew test
 ```
+
+플러그인 `plugin.yml`에는 `name`과 `main`이 필요합니다. 플러그인 이름과
+의존성 이름은 영숫자, `.`, `_`, `-`만 허용되며 플러그인 데이터 폴더는
+plugins 디렉터리 밖으로 벗어날 수 없습니다.
 
 ## Repository layout
 
