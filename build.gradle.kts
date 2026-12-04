@@ -117,3 +117,8 @@ val packageHybrid by tasks.registering {
     description = "Build the directly executable Fabric and NeoForge hybrid server JARs"
     dependsOn(packageHybridServer)
 }
+
+// A normal root build also produces the directly executable server artifacts.
+tasks.named("build") {
+    finalizedBy(packageHybrid)
+}
