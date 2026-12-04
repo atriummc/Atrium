@@ -35,7 +35,13 @@ On Linux or macOS:
 ./gradlew build --no-daemon
 ```
 
-The root `build` task also invokes the hybrid packaging step. Generated jars are written below:
+The regular `build` task only compiles and tests the project. Run the packaging task explicitly when you need directly executable server jars:
+
+```powershell
+.\gradlew.bat packageHybrid --no-daemon
+```
+
+Generated jars are written below:
 
 ```text
 target/1.21.1/hybrid/Atrium-Fabric-1.21.1.jar
@@ -63,7 +69,8 @@ The first launch may download dependencies and create the normal Minecraft serve
 ## Useful Gradle tasks
 
 ```text
-build                                  Build all modules and package hybrid jars
+build                                  Compile and test all modules
+packageHybrid                          Build both executable hybrid server jars
 :atrium-server:atriumJar              Build the Atrium server bootstrap jar
 createReobfPaperclipJar                Build the Paper-compatible reobfuscated jar
 ```
