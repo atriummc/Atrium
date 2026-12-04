@@ -103,6 +103,7 @@ val packageHybridServer by tasks.registering(JavaExec::class) {
     group = "distribution"
     description = "Build the Atrium-Fabric and Atrium-NeoForge executable server JARs"
     dependsOn(":atrium-fabric:build", ":atrium-neoforge:build")
+    dependsOn(":atrium-fabric:classes")
 
     classpath = sourceSets["main"].runtimeClasspath
     mainClass.set("io.github.atrium.build.HybridPackager")

@@ -1,6 +1,5 @@
 package io.github.atrium.build;
 
-import javax.tools.ToolProvider;
 import java.io.*;
 import java.net.URI;
 import java.net.http.*;
@@ -38,8 +37,11 @@ public final class HybridPackager {
             downloadModrinth("cardboard", embedded.resolve("Cardboard.jar"));
             downloadModrinth("fabric-api", embedded.resolve("fabric-api.jar"));
             downloadModrinth("icommon", embedded.resolve("iCommon.jar"));
-            addLauncherClass(root, temp);
-            writeJar(output, temp, "io.atriummc.launcher.atrium.Main");
+            Path launcherClasses = root.resolve("atrium-fabric/build/classes/java/main");
+            Path launcherClass = launcherClasses.resolve("io/atriummc/launcher/atrium/fabric/FabricServerLauncher.class");
+            if (!Files.isRegularFile(launcherClass)) throw new FileNotFoundException("Atrium Fabric launcher was not compiled: " + launcherClass);
+            copyTree(launcherClasses, temp);
+            writeJar(output, temp, "io.atriummc.launcher.atrium.fabric.FabricServerLauncher");
         } finally { deleteTree(temp); }
     }
 
@@ -61,13 +63,6 @@ public final class HybridPackager {
         } catch (IOException ignored) { return false; }
     }
 
-    private static void addLauncherClass(Path root, Path temp) throws IOException {
-        Path source = root.resolve("scripts/fabric/Main.java");
-        Path classes = Files.createTempDirectory("atrium-launcher-classes-");
-        try { if (ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", classes.toString(), source.toString()) != 0) throw new IOException("Launcher compilation failed"); copyTree(classes, temp); }
-        finally { deleteTree(classes); }
-    }
-
     private static void downloadModrinth(String project, Path target) throws Exception {
         String json = get("https://api.modrinth.com/v2/project/" + project + "/version");
         int game = json.indexOf("\"game_versions\"");
@@ -85,7 +80,7 @@ public final class HybridPackager {
         Files.createDirectories(output.getParent());
         Manifest manifest = new Manifest();
         manifest.getMainAttributes().putValue("Manifest-Version", "1.0");
-        manifest.getMainAttributes().putValue("Main-Class", "io.atriummc.launcher.atrium.Main");
+        manifest.getMainAttributes().putValue("Main-Class", main == null ? "io.atriummc.launcher.atrium.Main" : main);
         try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(output), manifest)) {
             Files.walk(dir).filter(Files::isRegularFile).forEach(p -> { try { String n = dir.relativize(p).toString().replace(File.separatorChar, '/'); if (n.equals("META-INF/MANIFEST.MF")) return; JarEntry e = new JarEntry(n); out.putNextEntry(e); Files.copy(p, out); out.closeEntry(); } catch (IOException x) { throw new UncheckedIOException(x); } });
         }
