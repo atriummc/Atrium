@@ -21,9 +21,16 @@ if (-not (Test-Path $FabricMod) -or -not (Test-Path $NeoMod)) {
     if ($LASTEXITCODE -ne 0) { throw 'Atrium 로더 모듈 빌드 실패' }
 }
 
-function Get-File([string]$Uri, [string]$Path) {
+function Get-File([string]$Uri, [string]$Path, [string]$Sha256 = $null) {
     New-Item -ItemType Directory -Force -Path (Split-Path $Path) | Out-Null
     if (-not (Test-Path $Path)) { Invoke-WebRequest -Uri $Uri -OutFile $Path }
+    if (-not [string]::IsNullOrWhiteSpace($Sha256)) {
+        $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($actual -ne $Sha256.ToLowerInvariant()) {
+            Remove-Item -LiteralPath $Path -Force
+            throw "SHA-256 검증 실패: $Uri (expected $Sha256, actual $actual)"
+        }
+    }
 }
 
 function New-FabricHybrid {
@@ -37,13 +44,13 @@ function New-FabricHybrid {
     if ($null -eq $cardboard) { throw 'Cardboard 1.21.1을 찾지 못했습니다.' }
     $embedded = Join-Path $work 'META-INF\atrium'
     New-Item -ItemType Directory -Force -Path $embedded | Out-Null
-    Get-File $cardboard.files[0].url (Join-Path $embedded 'Cardboard.jar')
+    Get-File $cardboard.files[0].url (Join-Path $embedded 'Cardboard.jar') $cardboard.files[0].hashes.sha256
     foreach ($project in @('fabric-api', 'icommon')) {
         $versions = Invoke-RestMethod ("https://api.modrinth.com/v2/project/$project/version")
         $mod = $versions | Where-Object { $_.game_versions -contains '1.21.1' } | Select-Object -First 1
         if ($null -eq $mod) { throw "$project 1.21.1을 찾지 못했습니다." }
         $modName = if ($project -eq 'fabric-api') { 'fabric-api.jar' } else { 'iCommon.jar' }
-        Get-File $mod.files[0].url (Join-Path $embedded $modName)
+        Get-File $mod.files[0].url (Join-Path $embedded $modName) $mod.files[0].hashes.sha256
     }
     Copy-Item $FabricMod (Join-Path $embedded 'atrium-fabric.jar') -Force
     Push-Location $work
@@ -107,7 +114,12 @@ function New-SingleJar([string]$Package, [string]$Mode, [string]$OutputJar) {
     $build = Join-Path ([IO.Path]::GetTempPath()) ('atrium-hybrid-' + [guid]::NewGuid())
     $runtime = Join-Path $build 'runtime'
     New-Item -ItemType Directory -Force -Path $runtime | Out-Null
-    Copy-Item (Join-Path $Package '*') $runtime -Recurse -Force
+    if (Test-Path -LiteralPath $Package -PathType Leaf) {
+        Push-Location $runtime
+        try { & (Join-Path (Join-Path $JavaHome 'bin') 'jar.exe') 'xf' $Package } finally { Pop-Location }
+    } else {
+        Copy-Item (Join-Path $Package '*') $runtime -Recurse -Force
+    }
     Set-Content (Join-Path $runtime 'atrium-launcher.mode') $Mode -Encoding ASCII
     $classes = Join-Path $build 'classes'
     New-Item -ItemType Directory -Force -Path $classes | Out-Null
@@ -122,4 +134,6 @@ function New-SingleJar([string]$Package, [string]$Mode, [string]$OutputJar) {
 
 New-FabricHybrid
 New-NeoForgeHybrid
+New-SingleJar (Join-Path $OutputRoot 'Atrium-Fabric-1.21.1.jar') 'fabric' (Join-Path $OutputRoot 'Atrium-Fabric-1.21.1.jar')
+New-SingleJar (Join-Path $OutputRoot 'Atrium-NeoForge-1.21.1.jar') 'neoforge' (Join-Path $OutputRoot 'Atrium-NeoForge-1.21.1.jar')
 Write-Host "Atrium 하이브리드 패키지 생성 완료: $OutputRoot"

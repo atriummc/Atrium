@@ -9,6 +9,10 @@ plugins {
 allprojects {
     apply(plugin = "java")
 
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+
     java {
         toolchain {
             languageVersion = JavaLanguageVersion.of(21)
