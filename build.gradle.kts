@@ -108,7 +108,7 @@ val packageHybridServer by tasks.registering(JavaExec::class) {
     mainClass.set("io.github.atrium.build.HybridPackager")
     args(
         layout.projectDirectory.asFile.absolutePath,
-        layout.buildDirectory.dir("hybrid-packager-output").get().asFile.absolutePath,
+        layout.projectDirectory.dir("target/1.21.1/hybrid").asFile.absolutePath,
     )
 }
 
